@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build artifacts
+dist/
+build/
+bin/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Test & coverage
+coverage/
+*.test
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Agent scratch
+scratch/
+*.log
