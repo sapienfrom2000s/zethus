@@ -21,15 +21,18 @@ shows known noise, the output says so and stops).
 
 1. **Webhook receiver** — turn the incoming alert into a service name plus a
    fixed set of fields (severity, start time, description).
-2. **Context fetch** — read the service's context file, the last 6 hours of
+2. **CI** — from the first real code on: `make lint`, `make test`, data-file
+   validation on every PR. Cheap, and it protects every step after it. The
+   eval job is added later, when fixtures exist.
+3. **Context fetch** — read the service's context file, the last 6 hours of
    change events from the local DB, and its direct dependencies from a
    hand-written `graph.json`. All local, all in parallel.
-3. **Live queries** — run the fixed PromQL/LogQL queries for that service in
+4. **Live queries** — run the fixed PromQL/LogQL queries for that service in
    parallel, with capped output.
-4. **The LLM call** — one call (max two) with everything above. Returns the
+5. **The LLM call** — one call (max two) with everything above. Returns the
    fixed JSON: hypothesis, evidence, confidence, next_step.
-5. **Slack post.**
-6. **Run log** — store every run (input alert, every tool output, the LLM's
+6. **Slack post.**
+7. **Run log** — store every run (input alert, every tool output, the LLM's
    prompt and reply, the Slack message) as one row. Your debug view for now
    is a SQL query or a JSON dump — no UI.
 
