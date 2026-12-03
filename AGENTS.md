@@ -24,6 +24,8 @@ descriptions in this repo.
 
 ## Repo
 
+- Always work in a branch. Never commit directly to `main`. Every change —
+  docs, code, data files — goes through a pull request.
 - Decisions live in `docs/decisions/`, one file per decision, numbered
   (`0001-...`). Do not put decisions elsewhere.
 - Design docs live in `docs/`, one topic per file, in plain words.
