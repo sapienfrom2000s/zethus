@@ -24,8 +24,6 @@ descriptions in this repo.
 
 ## Code
 
-Three rules, in order. When two rules conflict, the earlier one wins.
-
 1. **Avoid complexity.** The fewest moving parts that solve the issue.
    No abstraction until two real places use it. No config options for
    needs that do not exist yet. Plain functions, explicit JSON in and
