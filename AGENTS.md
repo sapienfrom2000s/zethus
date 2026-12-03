@@ -26,6 +26,8 @@ descriptions in this repo.
 
 - Always work in a branch. Never commit directly to `main`. Every change —
   docs, code, data files — goes through a pull request.
+- The agent never merges a pull request. Merging is a human decision.
+  The agent creates the PR, describes it, and waits.
 - Decisions live in `docs/decisions/`, one file per decision, numbered
   (`0001-...`). Do not put decisions elsewhere.
 - Design docs live in `docs/`, one topic per file, in plain words.
