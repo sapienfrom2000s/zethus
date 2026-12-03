@@ -1,0 +1,46 @@
+# MVP — the first version
+
+Small on purpose. One trigger, one environment, read-only agent.
+
+## Scope
+
+- **One trigger:** a PagerDuty or Alertmanager webhook, for one environment.
+- **Read-only:** the agent cannot change anything. Its only output is one
+  Slack post.
+- **Result:** one Slack thread per alert — summary, top hypothesis with
+  proof links, confidence, and a suggested next step for the on-call
+  person.
+
+Not in the MVP: sub-agents, orchestrator, vector search, Neo4j, UI,
+auto-built dependency graph, multi-cluster. Also no cross-service incident
+matching — `find_incidents(service)` over a few JSON files is enough. And no
+separate triage stage: the single LLM call handles it inline (if the data
+shows known noise, the output says so and stops).
+
+## Build (in this order)
+
+1. **Webhook receiver** — turn the incoming alert into a service name plus a
+   fixed set of fields (severity, start time, description).
+2. **Context fetch** — read the service's context file, the last 6 hours of
+   change events from the local DB, and its direct dependencies from a
+   hand-written `graph.json`. All local, all in parallel.
+3. **Live queries** — run the fixed PromQL/LogQL queries for that service in
+   parallel, with capped output.
+4. **The LLM call** — one call (max two) with everything above. Returns the
+   fixed JSON: hypothesis, evidence, confidence, next_step.
+5. **Slack post.**
+6. **Run log** — store every run (input alert, every tool output, the LLM's
+   prompt and reply, the Slack message) as one row. Your debug view for now
+   is a SQL query or a JSON dump — no UI.
+
+## Data to prepare
+
+- Hand-write `graph.json` and context files for your 5-10 noisiest services.
+- One event ingester only: ArgoCD or GitHub Actions webhook.
+- Write 10-20 past incidents as JSON. These are also the first eval set
+  (see testing.md).
+
+## Open decision
+
+The implementation language (Python vs Go) is not chosen yet. Everything
+above works in either.
