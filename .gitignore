@@ -1,20 +1,27 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-build/
+# Dependencies
+node_modules/
+vendor/
+
+# Build artifacts
 dist/
+build/
+bin/
 
-# Tools
-.mypy_cache/
-.pytest_cache/
-.ruff_cache/
-
-# Local config and secrets
+# Environment & secrets
 .env
 .env.*
+*.pem
+*.key
 
-# Data stores (created at runtime, not committed)
-*.sqlite3
-*.db
+# Test & coverage
+coverage/
+*.test
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Agent scratch
+scratch/
+*.log
