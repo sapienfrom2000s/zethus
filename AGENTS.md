@@ -24,7 +24,7 @@ descriptions in this repo.
 
 ## Repo
 
-- Language: **Python**. Decided 2026-12-03. No framework magic — plain
-  functions, explicit JSON in/out, `make` tasks.
+- Decisions live in `docs/decisions/`, one file per decision, numbered
+  (`0001-...`). Do not put decisions elsewhere.
 - Design docs live in `docs/`, one topic per file, in plain words.
 - `docs/design.md` is the overview and links to the rest.

@@ -24,3 +24,5 @@ The other pages, one topic each:
   is right
 - [scale/](scale/) — what happens as data and usage grow (one topic per
   file)
+- [decisions/](decisions/) — one file per decision (language: Python is
+  `0001-python.md`)

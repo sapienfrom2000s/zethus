@@ -1,0 +1,22 @@
+# Decision: Python
+
+Date: 2026-12-03
+Status: decided
+
+## Choice
+
+Implementation language for the MVP: Python.
+
+## Why
+
+- The MVP's bottleneck is iterating on prompts, evals and fixtures. Python
+  makes that loop fastest.
+- The service load is a few alerts per hour. Performance is not a factor.
+- Rules: no framework magic — plain functions, explicit JSON in/out, `make`
+  tasks.
+
+## Revisit when
+
+The ecosystem argument for Go is real: Kubernetes tooling is Go land. If we
+ever add a k8s-heavy tool, that one tool can be a small Go binary behind
+the same interface. The rest stays Python.
