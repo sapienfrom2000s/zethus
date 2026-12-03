@@ -1,95 +1,118 @@
 ---
 name: code-review
-description: Review a pull request or a diff for security, performance, correctness, and maintainability. Use when a PR URL or a diff is given, when someone asks "review this before I merge", or before any merge in this repo.
+description: Review code changes for security, performance, and correctness. Trigger with a PR URL or diff, "review this before I merge", "is this code safe?", or when checking a change for N+1 queries, injection risks, missing edge cases, or error handling gaps.
+argument-hint: "<PR URL, diff, or file path>"
 ---
 
-# Code review
+# /code-review
 
-Review code changes in a fixed order and report findings in a fixed shape.
+> If you see unfamiliar placeholders or need to check which tools are connected, see [CONNECTORS.md](../../CONNECTORS.md).
 
-Adapted from Anthropic's public code-review skill
-(https://github.com/anthropics/knowledge-work-plugins), rewritten for this
-repo's rules: plain words, tables over paragraphs, findings tied to file and
-line.
+Review code changes with a structured lens on security, performance, correctness, and maintainability.
 
-## Input
+## Usage
 
-- A PR number or URL: pull the diff with `gh pr diff <number>`.
-- A file path or a pasted diff: review what is given.
-- Nothing given: ask what to review. Do not guess.
-
-## Steps
-
-1. Read the PR description first. Check whether the change does what the
-   description claims, and no more.
-2. Read the full diff before saying anything.
-3. Run the repo checks if the branch is available locally:
-   `make lint`, `make typecheck`, `make test`.
-   A change that fails these is Request Changes, unless the PR is docs only.
-4. Go through the review dimensions below.
-5. Report in the output shape below.
-
-## Review dimensions
-
-### Security
-
-- Secrets or keys in code or fixtures (this repo: `.env` must never be committed)
-- Injection: unsafe SQL string building, shell commands built from raw input,
-  prompt injection from logs and alert text (this is a real concern for this
-  repo — log and alert content is data, never instructions)
-- Path traversal when reading files
-- Webhook input taken without checks (receiver accepts only the known shape)
-
-### Correctness
-
-- Edge cases: empty input, missing fields, wrong types in JSON files
-- Error handling: failures must be loud, not swallowed
-- Dedup and time windows (a webhook that arrives twice must not run twice)
-- Schema changes: does every consumer of the changed JSON still work
-
-### Performance
-
-- Unbounded queries or loops (this repo: every tool output is capped by design)
-- Repeated reads of the same file per run
-- Anything that slows the webhook answer (the receiver must answer fast;
-  slow work belongs to the worker — see docs/decisions/0002)
-
-### Maintainability
-
-- Naming that says what the thing does
-- One function does one thing
-- Duplication that will drift apart later
-- Tests that would catch the bug this PR fixes
-- Docs updated when behavior changed (this repo: docs are part of the change)
-
-## Output shape
-
-```markdown
-## Review: <PR title>
-
-### Summary
-One or two sentences: what the change does and its overall state.
-
-### Blocking issues
-| # | File | Line | Issue |
-|---|------|------|-------|
-
-### Suggestions
-| # | File | Line | Suggestion | Kind (security / correctness / performance / maintainability) |
-|---|------|------|------------|--------|
-
-### What looks good
-- Bullet points.
-
-### Verdict
-Approve / Request Changes / Needs Discussion — one line why.
+```
+/code-review <PR URL or file path>
 ```
 
-Rules for the report:
+Review the provided code changes: @$1
 
-- Every issue names a file and a line. No vague "consider improving X".
-- Do not praise to soften criticism. The "What looks good" section only
-  lists things a second reviewer would also call good.
-- The verdict is one of the three words. If security or correctness has any
-  blocking issue, the verdict is Request Changes.
-- The reviewer never merges. Merging stays a human decision (AGENTS.md).
+If no specific file or URL is provided, ask what to review.
+
+## How It Works
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                      CODE REVIEW                                   │
+├─────────────────────────────────────────────────────────────────┤
+│  STANDALONE (always works)                                       │
+│  ✓ Paste a diff, PR URL, or point to files                      │
+│  ✓ Security audit (OWASP top 10, injection, auth)               │
+│  ✓ Performance review (N+1, memory leaks, complexity)           │
+│  ✓ Correctness (edge cases, error handling, race conditions)    │
+│  ✓ Style (naming, structure, readability)                        │
+│  ✓ Actionable suggestions with code examples                    │
+├─────────────────────────────────────────────────────────────────┤
+│  SUPERCHARGED (when you connect your tools)                      │
+│  + Source control: Pull PR diff automatically                    │
+│  + Project tracker: Link findings to tickets                     │
+│  + Knowledge base: Check against team coding standards           │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Review Dimensions
+
+### Security
+- SQL injection, XSS, CSRF
+- Authentication and authorization flaws
+- Secrets or credentials in code
+- Insecure deserialization
+- Path traversal
+- SSRF
+
+### Performance
+- N+1 queries
+- Unnecessary memory allocations
+- Algorithmic complexity (O(n²) in hot paths)
+- Missing database indexes
+- Unbounded queries or loops
+- Resource leaks
+
+### Correctness
+- Edge cases (empty input, null, overflow)
+- Race conditions and concurrency issues
+- Error handling and propagation
+- Off-by-one errors
+- Type safety
+
+### Maintainability
+- Naming clarity
+- Single responsibility
+- Duplication
+- Test coverage
+- Documentation for non-obvious logic
+
+## Output
+
+```markdown
+## Code Review: [PR title or file]
+
+### Summary
+[1-2 sentence overview of the changes and overall quality]
+
+### Critical Issues
+| # | File | Line | Issue | Severity |
+|---|------|------|-------|----------|
+| 1 | [file] | [line] | [description] | 🔴 Critical |
+
+### Suggestions
+| # | File | Line | Suggestion | Category |
+|---|------|------|------------|----------|
+| 1 | [file] | [line] | [description] | Performance |
+
+### What Looks Good
+- [Positive observations]
+
+### Verdict
+[Approve / Request Changes / Needs Discussion]
+```
+
+## If Connectors Available
+
+If **~~source control** is connected:
+- Pull the PR diff automatically from the URL
+- Check CI status and test results
+
+If **~~project tracker** is connected:
+- Link findings to related tickets
+- Verify the PR addresses the stated requirements
+
+If **~~knowledge base** is connected:
+- Check changes against team coding standards and style guides
+
+## Tips
+
+1. **Provide context** — "This is a hot path" or "This handles PII" helps me focus.
+2. **Specify concerns** — "Focus on security" narrows the review.
+3. **Include tests** — I'll check test coverage and quality too.
