@@ -6,9 +6,9 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
 
 ## Setup
 
-Packages are installed with [uv](https://docs.astral.sh/uv/).
+Packages are installed with [uv](https://docs.astral.sh/uv/). Commands are run with [just](https://github.com/casey/just) (`brew install just`).
 
 ```bash
-make setup   # same as `uv sync`
-make test
+just setup   # same as `uv sync`
+just test
 ```
