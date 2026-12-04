@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, TypeGuard
+from typing import Any
 
 SERVICE_LABEL = "service"
 
@@ -58,7 +58,7 @@ def _normalize_one(raw: dict[str, Any]) -> Alert | None:
     service = labels.get(SERVICE_LABEL)
     alert_name = labels.get("alertname")
     # No service label means we cannot map the alert to a service.
-    if not _is_text(service) or not _is_text(alert_name):
+    if not isinstance(service, str) or not isinstance(alert_name, str):
         return None
 
     severity = labels.get("severity")
@@ -69,15 +69,11 @@ def _normalize_one(raw: dict[str, Any]) -> Alert | None:
     return Alert(
         service=service,
         alert_name=alert_name,
-        severity=severity if _is_text(severity) else "unknown",
+        severity=severity if isinstance(severity, str) else "unknown",
         started_at=_parse_time(raw.get("startsAt")),
         description=description if isinstance(description, str) else "",
         raw=raw,
     )
-
-
-def _is_text(value: object) -> TypeGuard[str]:
-    return isinstance(value, str) and value != ""
 
 
 def _parse_time(value: object) -> datetime:
