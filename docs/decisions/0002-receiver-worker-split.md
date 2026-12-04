@@ -3,29 +3,41 @@
 Date: 2026-12-03
 Status: decided
 
-## Choice
+## Approaches
 
-One process with an event loop. The event loop is the part of Python
-that runs many tasks in one process: when a task waits, it lets other
-tasks run.
+### 1. Two processes
+
+The receiver and the worker are two separate processes.
+
+- **Receiver** (runs the HTTP server): dedup check → insert one pending
+  row in the run-log table → answer 202.
+- **Worker** (a loop): pick the oldest pending row, investigate, post to
+  Slack, update the row. One investigation at a time.
+- The run-log table is the queue between them.
+
+Entry points: `make run-receiver` and `make run-worker`.
+
+### 2. One process with an event loop
+
+The event loop is the part of Python that runs many tasks in one
+process: when a task waits, it lets other tasks run.
 
 1. The webhook comes in.
 2. The handler does a dedup check, inserts one pending row in the
    run-log table, and answers 202.
 3. The investigation starts as a background task in the same process.
 
-The run-log table is the queue. No Redis, no Celery.
+The run-log table is still the queue. No Redis, no Celery.
 
-## Options
+## Choice
 
-| | Two processes | One process, event loop (chosen) |
+Approach 2, because it has fewer moving parts.
+
+| | Two processes | One process, event loop |
 |---|---|---|
 | Parts to run | 2 | 1 |
 | Entry points | 2 | 1 |
-| Table as queue | Yes | Yes |
 | Handoff code | Worker loop that picks pending rows | One task per new row |
-
-Chosen: the event loop, because it has fewer moving parts.
 
 ## Why not one process without an event loop
 
@@ -41,4 +53,4 @@ database). One blocking call stops the webhook from answering.
 ## Revisit when
 
 The webhook does not answer in under a second during an investigation.
-Then split into two processes: a receiver and a worker.
+Then move to approach 1: a receiver and a worker.
