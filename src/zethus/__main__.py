@@ -1,4 +1,4 @@
-"""Entry point for `make run`. Wires the pipeline steps in order.
+"""Entry point for `just run`. Wires the pipeline steps in order.
 
 Steps are added one by one (see docs/mvp.md, Build section):
 webhook -> context -> queries -> LLM call -> Slack -> run log.

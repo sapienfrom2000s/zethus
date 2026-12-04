@@ -1,5 +1,3 @@
-"""The receiver: POST a payload → 202, dedup, one pending row per alert."""
-
 import asyncio
 import json
 import sqlite3
@@ -91,13 +89,9 @@ def test_one_alert_per_run(db_path: str) -> None:
     ]
 
 
-# --- HTTP layer (the ASGI app the server calls) ---
-
-
 def post(
     app: Receiver, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
 ) -> tuple[int, dict[str, Any]]:
-    """Call the app the way the uvicorn server would, and return status + JSON."""
     headers = [(b"content-type", b"application/json")]
     if token is not None:
         headers.append((b"authorization", f"Bearer {token}".encode()))

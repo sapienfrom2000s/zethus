@@ -1,5 +1,3 @@
-"""Webhook fixtures: an Alertmanager payload → the expected normalized alert."""
-
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -29,7 +27,6 @@ def test_one_firing_alert() -> None:
         started_at=datetime(2026, 12, 3, 10, 15, 0, 123000, tzinfo=UTC),
         description="checkout-api returns errors on 12% of requests for 10 minutes.",
     )
-    # The raw alert is kept as it came, for the run log.
     assert raw == load("firing_one")["alerts"][0]
 
 
@@ -41,7 +38,6 @@ def test_two_alerts_in_one_payload() -> None:
         ("checkout-api", "HighErrorRate"),
         ("payment-worker", "PodCrashLooping"),
     ]
-    # Second alert has no description, so the summary is used.
     assert alerts[1][0].description == "payment-worker is restarting again and again"
 
 

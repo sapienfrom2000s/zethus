@@ -1,13 +1,3 @@
-"""Webhook receiver: a webhook in, one pending run-log row out.
-
-The handler does three things and answers 202 at once: normalize the alert,
-dedup check, insert one pending row. It never investigates. The investigation
-is a background task that is built in issues #8 to #12 (decision 0002).
-
-`Receiver` is a plain ASGI app: the interface the uvicorn server calls, with
-no web framework. The server is started in `zethus/app.py` (`just serve`).
-"""
-
 import json
 import logging
 import secrets
@@ -22,9 +12,10 @@ log = logging.getLogger(__name__)
 
 WEBHOOK_PATH = "/webhook/alertmanager"
 DEFAULT_DEDUP_MINUTES = 15
-# An Alertmanager payload is a few KB. Anything much larger is not an alert.
 MAX_BODY_BYTES = 1_000_000
 
+# ASGI, the interface uvicorn calls: `scope` describes the request, `receive`
+# gives the request body in pieces, `send` takes the response.
 Scope = dict[str, Any]
 Message = dict[str, Any]
 Receive = Callable[[], Awaitable[Message]]
@@ -43,7 +34,6 @@ class Receiver:
         self._dedup_window = dedup_window
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Entry point the server calls for each request."""
         if scope["type"] != "http":
             return
         if (scope["method"], scope["path"]) != ("POST", WEBHOOK_PATH):
@@ -73,11 +63,6 @@ class Receiver:
     def handle_alertmanager(
         self, payload: object, now: datetime | None = None
     ) -> tuple[int, dict[str, int]]:
-        """Normalize, dedup check, insert. No HTTP here, so tests call this directly.
-
-        Returns the status code and the JSON body: how many alerts started a
-        run, how many were duplicates, how many were skipped.
-        """
         now = now or datetime.now(UTC)
         alerts, skipped = normalize_alertmanager(payload)
         response = {"accepted": 0, "duplicates": 0, "skipped": skipped}
@@ -92,11 +77,6 @@ class Receiver:
         return 202, response
 
     def _authorized(self, scope: Scope) -> bool:
-        """With a token set, the request must send it as a bearer token.
-
-        Without a token set, every request is allowed. Meant for local runs
-        only (a warning is printed at startup, see `app.py`).
-        """
         if self._webhook_token is None:
             return True
         expected = f"Bearer {self._webhook_token}".encode()
@@ -107,7 +87,6 @@ class Receiver:
 
 
 async def _read_body(receive: Receive) -> bytes | None:
-    """The full request body, or None when it is larger than MAX_BODY_BYTES."""
     chunks = []
     size = 0
     while True:

@@ -1,9 +1,3 @@
-"""Turn a webhook payload into the one fixed shape used everywhere else.
-
-Code only, no LLM. Reading the webhook and picking the service name is
-plain code (docs/knowledge.md).
-"""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, TypeGuard
@@ -13,8 +7,6 @@ SERVICE_LABEL = "service"
 
 @dataclass(frozen=True)
 class Alert:
-    """One alert in the fixed internal shape."""
-
     service: str
     alert_name: str
     severity: str
@@ -23,11 +15,9 @@ class Alert:
 
     @property
     def dedup_key(self) -> str:
-        """Same key means the same alert. Used for the dedup check."""
         return f"{self.service}/{self.alert_name}"
 
     def to_json(self) -> dict[str, str]:
-        """The alert as plain JSON, for the run log."""
         return {
             "service": self.service,
             "alert_name": self.alert_name,
@@ -38,21 +28,10 @@ class Alert:
 
 
 class InvalidPayload(Exception):
-    """The payload is not shaped like a webhook payload we can read."""
+    pass
 
 
 def normalize_alertmanager(payload: object) -> tuple[list[tuple[Alert, dict[str, Any]]], int]:
-    """Read an Alertmanager webhook payload.
-
-    Returns the firing alerts as (Alert, raw alert from the payload) pairs,
-    and the number of alerts that were skipped.
-
-    Skipped: alerts that are already resolved, and alerts with no `service`
-    label (we cannot map them to a service).
-
-    Raises InvalidPayload when the payload does not look like an Alertmanager
-    webhook at all.
-    """
     if not isinstance(payload, dict):
         raise InvalidPayload("payload is not a JSON object")
     raw_alerts = payload.get("alerts")
@@ -70,7 +49,6 @@ def normalize_alertmanager(payload: object) -> tuple[list[tuple[Alert, dict[str,
 
 
 def _normalize_one(raw: dict[str, Any]) -> Alert | None:
-    """One alert from the payload, or None when it must be skipped."""
     if raw.get("status") == "resolved":
         return None
 
@@ -79,6 +57,7 @@ def _normalize_one(raw: dict[str, Any]) -> Alert | None:
         raise InvalidPayload("an alert has no 'labels' object")
     service = labels.get(SERVICE_LABEL)
     alert_name = labels.get("alertname")
+    # No service label means we cannot map the alert to a service.
     if not _is_text(service) or not _is_text(alert_name):
         return None
 
@@ -97,12 +76,10 @@ def _normalize_one(raw: dict[str, Any]) -> Alert | None:
 
 
 def _is_text(value: object) -> TypeGuard[str]:
-    """True when the value is a non-empty string."""
     return isinstance(value, str) and value != ""
 
 
 def _parse_time(value: object) -> datetime:
-    """Read one ISO 8601 timestamp, for example 2026-12-03T10:15:00.123Z."""
     if not isinstance(value, str):
         raise InvalidPayload("an alert has no 'startsAt' timestamp")
     try:

@@ -19,12 +19,11 @@ just test
 ## Start the server
 
 ```bash
-just serve            # listens on http://127.0.0.1:8080
+just serve   # listens on http://127.0.0.1:8080
 ```
 
 It takes one endpoint: `POST /webhook/alertmanager`. Point an Alertmanager
-webhook receiver at it. Each firing alert gets one pending row in the run log
-(`zethus.sqlite3` in the current folder). The investigation is not built yet.
+webhook receiver at it.
 
 Optional environment variables:
 
@@ -34,7 +33,7 @@ Optional environment variables:
 | `ZETHUS_DEDUP_MINUTES` | Same alert again within this many minutes gets no new run. Default 15. |
 | `ZETHUS_DB_PATH` | Path of the SQLite file. Default `zethus.sqlite3`. |
 
-Try it by hand:
+Send a sample alert:
 
 ```bash
 curl -X POST http://127.0.0.1:8080/webhook/alertmanager \
