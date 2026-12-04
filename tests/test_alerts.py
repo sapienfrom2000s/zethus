@@ -87,7 +87,7 @@ def test_payload_we_cannot_read_is_rejected(payload: object) -> None:
 def test_dedup_key_and_json() -> None:
     alerts = normalize_alertmanager(load("firing_one"))
 
-    assert alerts[0].dedup_key == "checkout-api/HighErrorRate"
+    assert alerts[0].dedup_key() == "checkout-api/HighErrorRate"
     assert alerts[0].to_json() == {
         "service": "checkout-api",
         "alert_name": "HighErrorRate",

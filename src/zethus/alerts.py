@@ -14,7 +14,6 @@ class Alert:
     description: str
     raw: dict[str, Any]
 
-    @property
     def dedup_key(self) -> str:
         return f"{self.service}/{self.alert_name}"
 

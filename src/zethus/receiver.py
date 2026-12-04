@@ -69,7 +69,7 @@ class Receiver:
         for alert in alerts:
             if self._run_log.is_duplicate(alert, now, self._dedup_window):
                 response["duplicates"] += 1
-                log.info("duplicate alert, no new run: %s", alert.dedup_key)
+                log.info("duplicate alert, no new run: %s", alert.dedup_key())
                 continue
             run_id = self._run_log.insert_pending(alert, now)
             response["accepted"] += 1

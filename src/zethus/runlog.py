@@ -27,7 +27,7 @@ class RunLog:
         since = (now - window).isoformat()
         row = self._conn.execute(
             "SELECT 1 FROM run WHERE dedup_key = ? AND received_at >= ? LIMIT 1",
-            (alert.dedup_key, since),
+            (alert.dedup_key(), since),
         ).fetchone()
         return row is not None
 
@@ -37,7 +37,7 @@ class RunLog:
             " VALUES (?, ?, ?, ?, ?)",
             (
                 PENDING,
-                alert.dedup_key,
+                alert.dedup_key(),
                 json.dumps(alert.to_json()),
                 json.dumps(alert.raw),
                 now.isoformat(),
