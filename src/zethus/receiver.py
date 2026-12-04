@@ -4,22 +4,19 @@ The handler does three things and answers 202 at once: normalize the alert,
 dedup check, insert one pending row. It never investigates. The investigation
 is a background task that is built in issues #8 to #12 (decision 0002).
 
-Run it with `just serve`.
-
-This is a plain ASGI app (the interface the uvicorn server calls), with no
-web framework. Every request goes through `Receiver.__call__`.
+`Receiver` is a plain ASGI app: the interface the uvicorn server calls, with
+no web framework. The server is started in `zethus/app.py` (`just serve`).
 """
 
 import json
 import logging
-import os
 import secrets
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from zethus.alerts import InvalidPayload, normalize_alertmanager
-from zethus.runlog import RunLog, open_run_log
+from zethus.runlog import RunLog
 
 log = logging.getLogger(__name__)
 
@@ -98,7 +95,7 @@ class Receiver:
         """With a token set, the request must send it as a bearer token.
 
         Without a token set, every request is allowed. Meant for local runs
-        only (a warning is printed at startup, see `from_env`).
+        only (a warning is printed at startup, see `app.py`).
         """
         if self._webhook_token is None:
             return True
@@ -137,30 +134,3 @@ async def _send_json(send: Send, status: int, body: dict[str, Any]) -> None:
         }
     )
     await send({"type": "http.response.body", "body": data})
-
-
-def from_env() -> Receiver:
-    """Build the receiver from environment variables.
-
-    ZETHUS_WEBHOOK_TOKEN   optional. When set, requests must send it as
-                           `Authorization: Bearer <token>`.
-    ZETHUS_DEDUP_MINUTES   optional, default 15. Same alert again within this
-                           window gets no new run.
-    ZETHUS_DB_PATH         optional, default zethus.sqlite3. The SQLite file.
-    """
-    # Print our own log lines (the normalized alert, duplicates) next to the
-    # server's lines. Without this they are not shown.
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-    token = os.environ.get("ZETHUS_WEBHOOK_TOKEN") or None
-    if token is None:
-        log.warning(
-            "ZETHUS_WEBHOOK_TOKEN is not set: anyone who can reach this port can start a run."
-        )
-    minutes = int(os.environ.get("ZETHUS_DEDUP_MINUTES", DEFAULT_DEDUP_MINUTES))
-    if minutes <= 0:
-        raise SystemExit("ZETHUS_DEDUP_MINUTES must be a positive whole number")
-    run_log = open_run_log(os.environ.get("ZETHUS_DB_PATH", "zethus.sqlite3"))
-    return Receiver(run_log, token, timedelta(minutes=minutes))
-
-
-app = from_env()

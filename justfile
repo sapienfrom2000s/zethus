@@ -9,7 +9,7 @@ run:
 # Start the server. It answers on http://HOST:PORT.
 # Example: just serve host=0.0.0.0 port=9090
 serve host="127.0.0.1" port="8080":
-    uv run uvicorn zethus.receiver:app --host {{host}} --port {{port}}
+    uv run uvicorn zethus.app:app --host {{host}} --port {{port}}
 
 test:
     uv run python -m pytest
