@@ -2,7 +2,7 @@ import json
 import sqlite3
 from datetime import datetime, timedelta
 
-from zethus.alerts import Alert
+from zethus.alertmanager import Alert
 
 PENDING = "pending"
 

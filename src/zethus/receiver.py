@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from zethus.alerts import InvalidPayload, normalize_alertmanager
+from zethus.alertmanager import InvalidPayload, normalize_alertmanager
 from zethus.runlog import RunLog
 
 log = logging.getLogger(__name__)
