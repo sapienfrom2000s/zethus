@@ -2,7 +2,7 @@
 
 # uv makes the environment in .venv/ and installs packages from uv.lock.
 # `uv run` also installs what is missing, so the other targets work without `make setup`.
-PY ?= uv run python
+PY = uv run python
 
 .PHONY: setup run test lint typecheck eval
 
