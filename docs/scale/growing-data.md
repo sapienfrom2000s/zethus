@@ -15,8 +15,8 @@ The problem at scale is not the database. It is picking the right 3.
 
 When the eval set shows the agent got the wrong incidents, make the tool
 smarter — first better text matching, later vector search (vectors match by
-meaning, so different words still match; runs on `pgvector`, part of the DB
-already in use).
+meaning, so different words still match; it needs Postgres with the
+`pgvector` add-on, see [bottlenecks.md](bottlenecks.md)).
 
 The tool's input and output never change. Only its inside.
 

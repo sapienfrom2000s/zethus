@@ -49,7 +49,9 @@ shows known noise, the output says so and stops).
 - Write 10-20 past incidents as JSON. These are also the first eval set
   (see testing.md).
 
-## Open decision
+## Decisions that apply here
 
-The implementation language (Python vs Go) is not chosen yet. Everything
-above works in either.
+- [0001-python.md](decisions/0001-python.md): the implementation language is
+  Python.
+- [0002-receiver-worker-split.md](decisions/0002-receiver-worker-split.md):
+  the receiver and the investigation run in one process.
