@@ -16,10 +16,10 @@ just setup   # same as `uv sync`
 just test
 ```
 
-## Run the webhook receiver
+## Start the server
 
 ```bash
-just run-receiver            # listens on http://127.0.0.1:8080
+just serve            # listens on http://127.0.0.1:8080
 ```
 
 It takes one endpoint: `POST /webhook/alertmanager`. Point an Alertmanager

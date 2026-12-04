@@ -4,7 +4,7 @@ The handler does three things and answers 202 at once: normalize the alert,
 dedup check, insert one pending row. It never investigates. The investigation
 is a background task that is built in issues #8 to #12 (decision 0002).
 
-Run it with `just run-receiver`.
+Run it with `just serve`.
 
 This is a plain ASGI app (the interface the uvicorn server calls), with no
 web framework. Every request goes through `Receiver.__call__`.

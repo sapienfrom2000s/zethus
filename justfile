@@ -6,9 +6,9 @@ setup:
 run:
     uv run python -m zethus
 
-# Start the webhook receiver on http://localhost:8080.
-# Example: just run-receiver host=0.0.0.0 port=9090
-run-receiver host="127.0.0.1" port="8080":
+# Start the server on http://localhost:8080. It takes webhooks now;
+# Example: just serve host=0.0.0.0 port=9090
+serve host="127.0.0.1" port="8080":
     uv run uvicorn zethus.receiver:app --host {{host}} --port {{port}}
 
 test:

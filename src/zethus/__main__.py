@@ -10,7 +10,7 @@ from zethus import __version__
 def main() -> None:
     """Print status until the pipeline steps are built."""
     steps = [
-        "webhook receiver: built (just run-receiver)",
+        "webhook receiver: built (runs in just serve)",
         "context fetch: not built",
         "live queries: not built",
         "LLM call: not built",
