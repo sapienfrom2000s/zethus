@@ -34,6 +34,10 @@ descriptions in this repo.
 3. **You ain't going to need it.** Build only what the current issue
    asks for. No "for later" hooks, no "someone might want" options.
    When tempted to add something just in case: do not add it.
+4. **Write less.** Documentation says only what a reader needs to run
+   or change the thing. Add a code comment or a docstring only where the
+   code is hard to read. Never repeat what the code already says, and
+   never describe what may be built later.
 
 ## Repo
 
