@@ -21,8 +21,8 @@ shows known noise, the output says so and stops).
 
 1. **Webhook receiver** — turn the incoming alert into a service name plus a
    fixed set of fields (severity, start time, description).
-2. **CI** — from the first real code on: `make lint`, `make typecheck`
-   (mypy), `make test`, data-file validation on every PR. Cheap, and it
+2. **CI** — from the first real code on: `just lint`, `just typecheck`
+   (mypy), `just test`, data-file validation on every PR. Cheap, and it
    protects every step after it. The eval job is added later, when fixtures
    exist.
 3. **Context fetch** — read the service's context file, the last 6 hours of
