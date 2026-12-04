@@ -5,7 +5,8 @@ description = "AI-native SRE agent. MVP: one webhook in, one Slack post out."
 requires-python = ">=3.11"
 dependencies = []
 
-[project.optional-dependencies]
+[dependency-groups]
+# uv installs this group by default with `uv sync`.
 dev = [
     "mypy",
     "pytest",

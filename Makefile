@@ -1,12 +1,13 @@
 # One command per job. If a check is worth running, it is a make target.
 
-PY ?= $(shell test -x .venv/bin/python && echo .venv/bin/python || echo python3)
-PIP ?= $(PY) -m pip
+# uv makes the environment in .venv/ and installs packages from uv.lock.
+# `uv run` also installs what is missing, so the other targets work without `make setup`.
+PY ?= uv run python
 
 .PHONY: setup run test lint typecheck eval
 
 setup:
-	$(PIP) install -e ".[dev]"
+	uv sync
 
 run:
 	$(PY) -m zethus
