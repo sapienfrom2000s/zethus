@@ -3,7 +3,9 @@ name = "zethus"
 version = "0.1.0"
 description = "AI-native SRE agent. MVP: one webhook in, one Slack post out."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "uvicorn>=0.55.0",
+]
 
 [dependency-groups]
 # uv installs this group by default with `uv sync`.

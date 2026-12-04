@@ -1,0 +1,38 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"NodeMemoryHigh\"}",
+  "status": "firing",
+  "receiver": "zethus",
+  "groupLabels": {
+    "alertname": "NodeMemoryHigh"
+  },
+  "commonLabels": {
+    "alertname": "NodeMemoryHigh",
+    "severity": "warning",
+    "instance": "node-3"
+  },
+  "commonAnnotations": {},
+  "externalURL": "https://alertmanager.example.com",
+  "groupInterval": "5m",
+  "timers": {
+    "firedAt": "2026-12-03T10:30:30.000Z",
+    "resolvedAt": "0001-01-01T00:00:00Z"
+  },
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "NodeMemoryHigh",
+        "severity": "warning",
+        "instance": "node-3"
+      },
+      "annotations": {
+        "summary": "node-3 is using 94% of its memory"
+      },
+      "startsAt": "2026-12-03T10:28:00.000Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "https://prometheus.example.com/graph?g0.expr=node_memory",
+      "fingerprint": "9f8e7d6c5b4a3921"
+    }
+  ]
+}
