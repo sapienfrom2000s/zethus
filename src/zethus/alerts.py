@@ -12,6 +12,7 @@ class Alert:
     severity: str
     started_at: datetime
     description: str
+    raw: dict[str, Any]
 
     @property
     def dedup_key(self) -> str:
@@ -31,7 +32,7 @@ class InvalidPayload(Exception):
     pass
 
 
-def normalize_alertmanager(payload: object) -> tuple[list[tuple[Alert, dict[str, Any]]], int]:
+def normalize_alertmanager(payload: object) -> list[Alert]:
     if not isinstance(payload, dict):
         raise InvalidPayload("payload is not a JSON object")
     raw_alerts = payload.get("alerts")
@@ -44,8 +45,8 @@ def normalize_alertmanager(payload: object) -> tuple[list[tuple[Alert, dict[str,
             raise InvalidPayload("an entry in 'alerts' is not a JSON object")
         alert = _normalize_one(raw)
         if alert is not None:
-            alerts.append((alert, raw))
-    return alerts, len(raw_alerts) - len(alerts)
+            alerts.append(alert)
+    return alerts
 
 
 def _normalize_one(raw: dict[str, Any]) -> Alert | None:
@@ -72,6 +73,7 @@ def _normalize_one(raw: dict[str, Any]) -> Alert | None:
         severity=severity if _is_text(severity) else "unknown",
         started_at=_parse_time(raw.get("startsAt")),
         description=description if isinstance(description, str) else "",
+        raw=raw,
     )
 
 

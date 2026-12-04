@@ -1,7 +1,6 @@
 import json
 import sqlite3
 from datetime import datetime, timedelta
-from typing import Any
 
 from zethus.alerts import Alert
 
@@ -32,7 +31,7 @@ class RunLog:
         ).fetchone()
         return row is not None
 
-    def insert_pending(self, alert: Alert, raw_alert: dict[str, Any], now: datetime) -> int:
+    def insert_pending(self, alert: Alert, now: datetime) -> int:
         cursor = self._conn.execute(
             "INSERT INTO run (status, dedup_key, alert, raw_payload, received_at)"
             " VALUES (?, ?, ?, ?, ?)",
@@ -40,7 +39,7 @@ class RunLog:
                 PENDING,
                 alert.dedup_key,
                 json.dumps(alert.to_json()),
-                json.dumps(raw_alert),
+                json.dumps(alert.raw),
                 now.isoformat(),
             ),
         )
