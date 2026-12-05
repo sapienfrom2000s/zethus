@@ -1,0 +1,42 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"HighErrorRate\"}",
+  "status": "firing",
+  "receiver": "zethus",
+  "groupLabels": {
+    "alertname": "HighErrorRate"
+  },
+  "commonLabels": {
+    "alertname": "HighErrorRate",
+    "service": "checkout-api",
+    "severity": "critical"
+  },
+  "commonAnnotations": {
+    "summary": "checkout-api error rate is above 5%"
+  },
+  "externalURL": "https://alertmanager.example.com",
+  "groupInterval": "5m",
+  "timers": {
+    "firedAt": "2026-12-03T10:15:30.000Z",
+    "resolvedAt": "0001-01-01T00:00:00Z"
+  },
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighErrorRate",
+        "service": "checkout-api",
+        "severity": "critical",
+        "namespace": "payments"
+      },
+      "annotations": {
+        "summary": "checkout-api error rate is above 5%",
+        "description": "checkout-api returns errors on 12% of requests for 10 minutes."
+      },
+      "startsAt": "2026-12-03T10:15:00.123Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "https://prometheus.example.com/graph?g0.expr=error_rate",
+      "fingerprint": "a1b2c3d4e5f6a7b8"
+    }
+  ]
+}

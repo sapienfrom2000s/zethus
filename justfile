@@ -4,7 +4,10 @@ setup:
     uv sync
 
 run:
-    uv run python -m zethus
+    uv run python -m zethus.app
+
+serve host="127.0.0.1" port="8080":
+    uv run uvicorn zethus.app:app --host {{host}} --port {{port}}
 
 test:
     uv run python -m pytest
