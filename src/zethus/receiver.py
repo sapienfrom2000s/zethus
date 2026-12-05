@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from zethus.alertmanager import InvalidPayload, normalize_alertmanager
-from zethus.runlog import RunLog
+from zethus.db import RunLog
 
 log = logging.getLogger(__name__)
 

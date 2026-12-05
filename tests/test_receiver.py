@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
+from zethus.db import open_run_log
 from zethus.receiver import Receiver
-from zethus.runlog import open_run_log
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)

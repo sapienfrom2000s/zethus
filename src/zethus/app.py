@@ -2,8 +2,8 @@ import logging
 import os
 from datetime import timedelta
 
+from zethus.db import open_run_log
 from zethus.receiver import DEFAULT_DEDUP_MINUTES, Receiver
-from zethus.runlog import open_run_log
 
 log = logging.getLogger(__name__)
 
