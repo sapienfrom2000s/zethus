@@ -2,6 +2,7 @@ import json
 import logging
 import secrets
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -21,16 +22,11 @@ Receive = Callable[[], Awaitable[Message]]
 Send = Callable[[Message], Awaitable[None]]
 
 
+@dataclass
 class Receiver:
-    def __init__(
-        self,
-        jobs: Jobs,
-        webhook_token: str | None = None,
-        dedup_window: timedelta = timedelta(minutes=DEFAULT_DEDUP_MINUTES),
-    ) -> None:
-        self._jobs = jobs
-        self._webhook_token = webhook_token
-        self._dedup_window = dedup_window
+    jobs: Jobs
+    webhook_token: str | None = field(default=None, repr=False)
+    dedup_window: timedelta = timedelta(minutes=DEFAULT_DEDUP_MINUTES)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -63,7 +59,7 @@ class Receiver:
         alerts = normalize_alertmanager(payload)
         response = {"accepted": 0, "duplicates": 0}
         for alert in alerts:
-            job_id = self._jobs.insert_pending(alert, now, self._dedup_window)
+            job_id = self.jobs.insert_pending(alert, now, self.dedup_window)
             if job_id is None:
                 response["duplicates"] += 1
                 log.info("duplicate alert, no new job: %s", alert.dedup_key())
@@ -73,9 +69,9 @@ class Receiver:
         return 202, response
 
     def _authorized(self, scope: Scope) -> bool:
-        if self._webhook_token is None:
+        if self.webhook_token is None:
             return True
-        expected = f"Bearer {self._webhook_token}".encode()
+        expected = f"Bearer {self.webhook_token}".encode()
         for name, value in scope.get("headers", []):
             if name == b"authorization":
                 return secrets.compare_digest(value, expected)
