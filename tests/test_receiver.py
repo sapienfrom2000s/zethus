@@ -155,15 +155,6 @@ def test_payload_we_cannot_read_is_400(db_path: str) -> None:
     assert body == {"error": "payload has no 'alerts' list"}
 
 
-def test_body_over_one_mb_is_413(db_path: str) -> None:
-    app = Receiver(open_db(db_path))
-
-    status, body = post(app, b"x" * 1_000_001)
-
-    assert status == 413
-    assert body == {"error": "body too large"}
-
-
 def test_with_a_token_set_the_request_must_send_it(db_path: str) -> None:
     app = Receiver(open_db(db_path), webhook_token="s3cret")
 

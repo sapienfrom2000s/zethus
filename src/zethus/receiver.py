@@ -12,7 +12,6 @@ log = logging.getLogger(__name__)
 
 WEBHOOK_PATH = "/webhook/alertmanager"
 DEFAULT_DEDUP_MINUTES = 15
-MAX_BODY_BYTES = 1_000_000
 
 # ASGI, the interface uvicorn calls: `scope` describes the request, `receive`
 # gives the request body in pieces, `send` takes the response.
@@ -44,9 +43,6 @@ class Receiver:
             return
 
         body = await _read_body(receive)
-        if body is None:
-            await _send_json(send, 413, {"error": "body too large"})
-            return
         try:
             payload = json.loads(body)
         except ValueError:
@@ -86,16 +82,11 @@ class Receiver:
         return False
 
 
-async def _read_body(receive: Receive) -> bytes | None:
+async def _read_body(receive: Receive) -> bytes:
     chunks = []
-    size = 0
     while True:
         message = await receive()
-        chunk = message.get("body", b"")
-        size += len(chunk)
-        if size > MAX_BODY_BYTES:
-            return None
-        chunks.append(chunk)
+        chunks.append(message.get("body", b""))
         if not message.get("more_body", False):
             return b"".join(chunks)
 
