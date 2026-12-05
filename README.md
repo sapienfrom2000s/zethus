@@ -30,7 +30,7 @@ Optional environment variables:
 | Variable | What it does |
 |---|---|
 | `ZETHUS_WEBHOOK_TOKEN` | If set, requests must send `Authorization: Bearer <token>`. Leave unset only for local runs. |
-| `ZETHUS_DEDUP_MINUTES` | Same alert again within this many minutes gets no new run. Default 15. |
+| `ZETHUS_DEDUP_MINUTES` | Same alert again within this many minutes gets no new job. Default 15. |
 | `ZETHUS_DB_PATH` | Path of the SQLite file. Default `zethus.sqlite3`. |
 
 Send a sample alert:

@@ -19,7 +19,7 @@ second path.
 
 ## What the receiver does with a payload
 
-- Each firing alert in the payload becomes one pending row in the run log.
+- Each firing alert in the payload becomes one pending row in the `jobs` table.
 - An alert with no `service` label is skipped: we cannot map it to a service.
 - A resolved alert is skipped: there is nothing to investigate.
 - The same alert again within the dedup window (15 minutes by default) gets

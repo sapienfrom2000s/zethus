@@ -1,7 +1,7 @@
 """Entry point for `just run`. Wires the pipeline steps in order.
 
 Steps are added one by one (see docs/mvp.md, Build section):
-webhook -> context -> queries -> LLM call -> Slack -> run log.
+webhook -> context -> queries -> LLM call -> Slack -> job table.
 """
 
 from zethus import __version__
@@ -15,7 +15,7 @@ def main() -> None:
         "live queries: not built",
         "LLM call: not built",
         "Slack post: not built",
-        "run log: not built",
+        "job table: not built",
     ]
     print(f"zethus {__version__} — pipeline not wired yet.")
     print("Planned steps (docs/mvp.md):")
