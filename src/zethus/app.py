@@ -2,9 +2,10 @@ import logging
 import os
 from datetime import timedelta
 
-from zethus import __version__
 from zethus.db import open_db
 from zethus.webhook_handler import DEFAULT_DEDUP_MINUTES, WebhookHandler
+
+__version__ = "0.1.0"
 
 log = logging.getLogger(__name__)
 
