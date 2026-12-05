@@ -31,7 +31,7 @@ class InvalidPayload(Exception):
     pass
 
 
-def normalize_alertmanager(payload: object) -> list[Alert]:
+def normalize_alert(payload: object) -> list[Alert]:
     if not isinstance(payload, dict):
         raise InvalidPayload("payload is not a JSON object")
     raw_alerts = payload.get("alerts")

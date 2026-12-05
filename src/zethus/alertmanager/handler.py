@@ -2,7 +2,7 @@ import json
 import logging
 from datetime import UTC, datetime, timedelta
 
-from zethus.alertmanager.alerts import normalize_alertmanager
+from zethus.alertmanager.alerts import normalize_alert
 from zethus.db import Jobs
 
 log = logging.getLogger(__name__)
@@ -15,7 +15,7 @@ def handle_alertmanager(
     now: datetime | None = None,
 ) -> tuple[int, dict[str, int]]:
     now = now or datetime.now(UTC)
-    alerts = normalize_alertmanager(payload)
+    alerts = normalize_alert(payload)
     response = {"accepted": 0, "duplicates": 0}
     for alert in alerts:
         job_id = jobs.insert_pending(alert, now, dedup_window)
