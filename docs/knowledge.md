@@ -1,7 +1,7 @@
 # Knowledge
 
 What the agent knows, and where each piece of knowledge comes from.
-All four layers use the same service ID (e.g. `checkout-api`), so they fit
+All layers use the same service ID (e.g. `checkout-api`), so they fit
 together.
 
 | Layer | What it tells the agent | Who writes it | Where it lives |
@@ -26,15 +26,18 @@ tools:
 - `get_system_context`
 - `recent_changes`
 
+The agent state file is read through its own tool, not as a file. That
+tool has no name yet.
+
 Each tool returns a small, shaped answer. So the agent stays fast when the
 data grows, and there is a clear separation between "things people review"
 and "things the agent sees".
 
 ## The agent state file (machine-written)
 
-Everything above is written by people. The state file is written by the
-system itself, one per service, auto-updated after each run and after each
-Slack feedback ("correct" / "wrong"):
+The first four layers in the table are written by people. The state file
+is written by the system itself, one per service, auto-updated after each
+run and after each Slack feedback ("correct" / "wrong"):
 
 ```json
 {
