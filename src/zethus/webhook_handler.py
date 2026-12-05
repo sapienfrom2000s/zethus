@@ -7,7 +7,7 @@ from datetime import timedelta
 from typing import Any
 
 from zethus.alertmanager.alerts import InvalidPayload
-from zethus.alertmanager.handler import handle_alertmanager
+from zethus.alertmanager.handler import alertmanager_handler
 from zethus.db import Jobs
 
 log = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ class WebhookHandler:
             return
 
         try:
-            status, response = handle_alertmanager(payload, self.jobs, self.dedup_window)
+            status, response = alertmanager_handler(payload, self.jobs, self.dedup_window)
         except InvalidPayload as e:
             await _send_json(send, 400, {"error": str(e)})
             return

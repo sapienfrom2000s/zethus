@@ -8,7 +8,7 @@ from zethus.db import Jobs
 log = logging.getLogger(__name__)
 
 
-def handle_alertmanager(
+def alertmanager_handler(
     payload: object,
     jobs: Jobs,
     dedup_window: timedelta,

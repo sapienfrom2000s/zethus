@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from zethus.alertmanager.handler import handle_alertmanager
+from zethus.alertmanager.handler import alertmanager_handler
 from zethus.db import open_db
 from zethus.webhook_handler import WebhookHandler
 
@@ -23,7 +23,7 @@ def load(name: str) -> bytes:
 
 def handle(db_path: str, name: str, now: datetime = NOW) -> tuple[int, dict[str, int]]:
     payload = json.loads(load(name))
-    return handle_alertmanager(payload, open_db(db_path), WINDOW, now)
+    return alertmanager_handler(payload, open_db(db_path), WINDOW, now)
 
 
 @pytest.fixture
