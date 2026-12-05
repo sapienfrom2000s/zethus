@@ -3,12 +3,12 @@ import os
 from datetime import timedelta
 
 from zethus.db import open_db
-from zethus.receiver import DEFAULT_DEDUP_MINUTES, Receiver
+from zethus.webhook_handler import DEFAULT_DEDUP_MINUTES, WebhookHandler
 
 log = logging.getLogger(__name__)
 
 
-def from_env() -> Receiver:
+def from_env() -> WebhookHandler:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     token = os.environ.get("ZETHUS_WEBHOOK_TOKEN") or None
     if token is None:
@@ -19,7 +19,7 @@ def from_env() -> Receiver:
     if minutes <= 0:
         raise SystemExit("ZETHUS_DEDUP_MINUTES must be a positive whole number")
     jobs = open_db(os.environ.get("ZETHUS_DB_PATH", "zethus.sqlite3"))
-    return Receiver(jobs, token, timedelta(minutes=minutes))
+    return WebhookHandler(jobs, token, timedelta(minutes=minutes))
 
 
 app = from_env()

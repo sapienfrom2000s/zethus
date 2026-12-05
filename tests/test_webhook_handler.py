@@ -9,7 +9,7 @@ import pytest
 
 from zethus.alertmanager.handler import handle_alertmanager
 from zethus.db import open_db
-from zethus.receiver import Receiver
+from zethus.webhook_handler import WebhookHandler
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
@@ -87,7 +87,7 @@ def test_one_alert_per_job(db_path: str) -> None:
 
 
 def post(
-    app: Receiver, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
+    app: WebhookHandler, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
 ) -> tuple[int, dict[str, Any]]:
     headers = [(b"content-type", b"application/json")]
     if token is not None:
@@ -106,7 +106,7 @@ def post(
 
 
 def test_post_sample_payload_answers_202(db_path: str) -> None:
-    app = Receiver(open_db(db_path))
+    app = WebhookHandler(open_db(db_path))
 
     status, body = post(app, load("firing_one"))
 
@@ -116,7 +116,7 @@ def test_post_sample_payload_answers_202(db_path: str) -> None:
 
 
 def test_post_twice_is_deduplicated(db_path: str) -> None:
-    app = Receiver(open_db(db_path))
+    app = WebhookHandler(open_db(db_path))
 
     post(app, load("firing_one"))
     _, body = post(app, load("firing_one"))
@@ -126,7 +126,7 @@ def test_post_twice_is_deduplicated(db_path: str) -> None:
 
 
 def test_wrong_path_is_404(db_path: str) -> None:
-    app = Receiver(open_db(db_path))
+    app = WebhookHandler(open_db(db_path))
 
     status, _ = post(app, load("firing_one"), path="/webhook/pagerduty")
 
@@ -135,7 +135,7 @@ def test_wrong_path_is_404(db_path: str) -> None:
 
 
 def test_body_that_is_not_json_is_400(db_path: str) -> None:
-    app = Receiver(open_db(db_path))
+    app = WebhookHandler(open_db(db_path))
 
     status, body = post(app, b"not json")
 
@@ -144,7 +144,7 @@ def test_body_that_is_not_json_is_400(db_path: str) -> None:
 
 
 def test_payload_we_cannot_read_is_400(db_path: str) -> None:
-    app = Receiver(open_db(db_path))
+    app = WebhookHandler(open_db(db_path))
 
     status, body = post(app, b'{"alerts": "not a list"}')
 
@@ -153,7 +153,7 @@ def test_payload_we_cannot_read_is_400(db_path: str) -> None:
 
 
 def test_with_a_token_set_the_request_must_send_it(db_path: str) -> None:
-    app = Receiver(open_db(db_path), webhook_token="s3cret")
+    app = WebhookHandler(open_db(db_path), webhook_token="s3cret")
 
     assert post(app, load("firing_one"))[0] == 401
     assert post(app, load("firing_one"), token="wrong")[0] == 401

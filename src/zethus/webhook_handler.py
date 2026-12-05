@@ -24,7 +24,7 @@ Send = Callable[[Message], Awaitable[None]]
 
 
 @dataclass
-class Receiver:
+class WebhookHandler:
     jobs: Jobs
     webhook_token: str | None = field(default=None, repr=False)
     dedup_window: timedelta = timedelta(minutes=DEFAULT_DEDUP_MINUTES)
