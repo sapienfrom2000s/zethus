@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from zethus.alertmanager import Alert, InvalidPayload, normalize_alertmanager
+from zethus.alertmanager.alerts import Alert, InvalidPayload, normalize_alertmanager
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 

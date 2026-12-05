@@ -7,16 +7,23 @@ from typing import Any
 
 import pytest
 
+from zethus.alertmanager.handler import handle_alertmanager
 from zethus.db import open_db
 from zethus.receiver import Receiver
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
+WINDOW = timedelta(minutes=15)
 
 
 def load(name: str) -> bytes:
     with open(FIXTURES / f"{name}.json", "rb") as f:
         return f.read()
+
+
+def handle(db_path: str, name: str, now: datetime = NOW) -> tuple[int, dict[str, int]]:
+    payload = json.loads(load(name))
+    return handle_alertmanager(payload, open_db(db_path), WINDOW, now)
 
 
 @pytest.fixture
@@ -31,9 +38,7 @@ def rows(db_path: str) -> list[dict[str, Any]]:
 
 
 def test_first_alert_starts_a_job(db_path: str) -> None:
-    receiver = Receiver(open_db(db_path))
-
-    status, body = receiver.handle_alertmanager(json.loads(load("firing_one")), now=NOW)
+    status, body = handle(db_path, "firing_one")
 
     assert status == 202
     assert body == {"accepted": 1, "duplicates": 0}
@@ -46,11 +51,9 @@ def test_first_alert_starts_a_job(db_path: str) -> None:
 
 
 def test_same_alert_again_within_window_starts_no_job(db_path: str) -> None:
-    receiver = Receiver(open_db(db_path), dedup_window=timedelta(minutes=15))
-    payload = json.loads(load("firing_one"))
-    receiver.handle_alertmanager(payload, now=NOW)
+    handle(db_path, "firing_one")
 
-    status, body = receiver.handle_alertmanager(payload, now=NOW + timedelta(minutes=10))
+    status, body = handle(db_path, "firing_one", now=NOW + timedelta(minutes=10))
 
     assert status == 202
     assert body == {"accepted": 0, "duplicates": 1}
@@ -58,29 +61,23 @@ def test_same_alert_again_within_window_starts_no_job(db_path: str) -> None:
 
 
 def test_same_alert_after_window_starts_a_new_job(db_path: str) -> None:
-    receiver = Receiver(open_db(db_path), dedup_window=timedelta(minutes=15))
-    payload = json.loads(load("firing_one"))
-    receiver.handle_alertmanager(payload, now=NOW)
+    handle(db_path, "firing_one")
 
-    _, body = receiver.handle_alertmanager(payload, now=NOW + timedelta(minutes=16))
+    _, body = handle(db_path, "firing_one", now=NOW + timedelta(minutes=16))
 
     assert body["accepted"] == 1
     assert len(rows(db_path)) == 2
 
 
 def test_resolved_alert_starts_no_job(db_path: str) -> None:
-    receiver = Receiver(open_db(db_path))
-
-    _, body = receiver.handle_alertmanager(json.loads(load("resolved")), now=NOW)
+    _, body = handle(db_path, "resolved")
 
     assert body == {"accepted": 0, "duplicates": 0}
     assert rows(db_path) == []
 
 
 def test_one_alert_per_job(db_path: str) -> None:
-    receiver = Receiver(open_db(db_path))
-
-    _, body = receiver.handle_alertmanager(json.loads(load("firing_two")), now=NOW)
+    _, body = handle(db_path, "firing_two")
 
     assert body == {"accepted": 2, "duplicates": 0}
     assert [r["dedup_key"] for r in rows(db_path)] == [
