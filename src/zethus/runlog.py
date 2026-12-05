@@ -23,15 +23,14 @@ class RunLog:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._conn = connection
 
-    def is_duplicate(self, alert: Alert, now: datetime, window: timedelta) -> bool:
+    def insert_pending(self, alert: Alert, now: datetime, window: timedelta) -> int | None:
         since = (now - window).isoformat()
-        row = self._conn.execute(
+        duplicate = self._conn.execute(
             "SELECT 1 FROM run WHERE dedup_key = ? AND received_at >= ? LIMIT 1",
             (alert.dedup_key(), since),
         ).fetchone()
-        return row is not None
-
-    def insert_pending(self, alert: Alert, now: datetime) -> int:
+        if duplicate is not None:
+            return None
         cursor = self._conn.execute(
             "INSERT INTO run (status, dedup_key, alert, raw_payload, received_at)"
             " VALUES (?, ?, ?, ?, ?)",

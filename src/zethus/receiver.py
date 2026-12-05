@@ -67,11 +67,11 @@ class Receiver:
         alerts = normalize_alertmanager(payload)
         response = {"accepted": 0, "duplicates": 0}
         for alert in alerts:
-            if self._run_log.is_duplicate(alert, now, self._dedup_window):
+            run_id = self._run_log.insert_pending(alert, now, self._dedup_window)
+            if run_id is None:
                 response["duplicates"] += 1
                 log.info("duplicate alert, no new run: %s", alert.dedup_key())
                 continue
-            run_id = self._run_log.insert_pending(alert, now)
             response["accepted"] += 1
             log.info("run %d pending: %s", run_id, json.dumps(alert.to_json()))
         return 202, response
