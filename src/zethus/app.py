@@ -2,7 +2,7 @@ import logging
 import os
 from datetime import timedelta
 
-from zethus.db import open_run_log
+from zethus.db import open_db
 from zethus.receiver import DEFAULT_DEDUP_MINUTES, Receiver
 
 log = logging.getLogger(__name__)
@@ -18,8 +18,8 @@ def from_env() -> Receiver:
     minutes = int(os.environ.get("ZETHUS_DEDUP_MINUTES", DEFAULT_DEDUP_MINUTES))
     if minutes <= 0:
         raise SystemExit("ZETHUS_DEDUP_MINUTES must be a positive whole number")
-    run_log = open_run_log(os.environ.get("ZETHUS_DB_PATH", "zethus.sqlite3"))
-    return Receiver(run_log, token, timedelta(minutes=minutes))
+    jobs = open_db(os.environ.get("ZETHUS_DB_PATH", "zethus.sqlite3"))
+    return Receiver(jobs, token, timedelta(minutes=minutes))
 
 
 app = from_env()

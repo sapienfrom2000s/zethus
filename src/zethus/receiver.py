@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from zethus.alertmanager import InvalidPayload, normalize_alertmanager
-from zethus.db import RunLog
+from zethus.db import Jobs
 
 log = logging.getLogger(__name__)
 
@@ -25,11 +25,11 @@ Send = Callable[[Message], Awaitable[None]]
 class Receiver:
     def __init__(
         self,
-        run_log: RunLog,
+        jobs: Jobs,
         webhook_token: str | None = None,
         dedup_window: timedelta = timedelta(minutes=DEFAULT_DEDUP_MINUTES),
     ) -> None:
-        self._run_log = run_log
+        self._jobs = jobs
         self._webhook_token = webhook_token
         self._dedup_window = dedup_window
 
@@ -67,13 +67,13 @@ class Receiver:
         alerts = normalize_alertmanager(payload)
         response = {"accepted": 0, "duplicates": 0}
         for alert in alerts:
-            run_id = self._run_log.insert_pending(alert, now, self._dedup_window)
-            if run_id is None:
+            job_id = self._jobs.insert_pending(alert, now, self._dedup_window)
+            if job_id is None:
                 response["duplicates"] += 1
-                log.info("duplicate alert, no new run: %s", alert.dedup_key())
+                log.info("duplicate alert, no new job: %s", alert.dedup_key())
                 continue
             response["accepted"] += 1
-            log.info("run %d pending: %s", run_id, json.dumps(alert.to_json()))
+            log.info("job %d pending: %s", job_id, json.dumps(alert.to_json()))
         return 202, response
 
     def _authorized(self, scope: Scope) -> bool:

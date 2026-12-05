@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from zethus.db import open_run_log
+from zethus.db import open_db
 from zethus.receiver import Receiver
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
@@ -21,17 +21,17 @@ def load(name: str) -> bytes:
 
 @pytest.fixture
 def db_path(tmp_path: Path) -> str:
-    return str(tmp_path / "runlog.sqlite3")
+    return str(tmp_path / "test.sqlite3")
 
 
 def rows(db_path: str) -> list[dict[str, Any]]:
     connection = sqlite3.connect(db_path)
     connection.row_factory = sqlite3.Row
-    return [dict(r) for r in connection.execute("SELECT * FROM run ORDER BY id")]
+    return [dict(r) for r in connection.execute("SELECT * FROM jobs ORDER BY id")]
 
 
-def test_first_alert_starts_a_run(db_path: str) -> None:
-    receiver = Receiver(open_run_log(db_path))
+def test_first_alert_starts_a_job(db_path: str) -> None:
+    receiver = Receiver(open_db(db_path))
 
     status, body = receiver.handle_alertmanager(json.loads(load("firing_one")), now=NOW)
 
@@ -45,8 +45,8 @@ def test_first_alert_starts_a_run(db_path: str) -> None:
     assert row["received_at"] == NOW.isoformat()
 
 
-def test_same_alert_again_within_window_starts_no_run(db_path: str) -> None:
-    receiver = Receiver(open_run_log(db_path), dedup_window=timedelta(minutes=15))
+def test_same_alert_again_within_window_starts_no_job(db_path: str) -> None:
+    receiver = Receiver(open_db(db_path), dedup_window=timedelta(minutes=15))
     payload = json.loads(load("firing_one"))
     receiver.handle_alertmanager(payload, now=NOW)
 
@@ -57,8 +57,8 @@ def test_same_alert_again_within_window_starts_no_run(db_path: str) -> None:
     assert len(rows(db_path)) == 1
 
 
-def test_same_alert_after_window_starts_a_new_run(db_path: str) -> None:
-    receiver = Receiver(open_run_log(db_path), dedup_window=timedelta(minutes=15))
+def test_same_alert_after_window_starts_a_new_job(db_path: str) -> None:
+    receiver = Receiver(open_db(db_path), dedup_window=timedelta(minutes=15))
     payload = json.loads(load("firing_one"))
     receiver.handle_alertmanager(payload, now=NOW)
 
@@ -68,8 +68,8 @@ def test_same_alert_after_window_starts_a_new_run(db_path: str) -> None:
     assert len(rows(db_path)) == 2
 
 
-def test_resolved_alert_starts_no_run(db_path: str) -> None:
-    receiver = Receiver(open_run_log(db_path))
+def test_resolved_alert_starts_no_job(db_path: str) -> None:
+    receiver = Receiver(open_db(db_path))
 
     _, body = receiver.handle_alertmanager(json.loads(load("resolved")), now=NOW)
 
@@ -77,8 +77,8 @@ def test_resolved_alert_starts_no_run(db_path: str) -> None:
     assert rows(db_path) == []
 
 
-def test_one_alert_per_run(db_path: str) -> None:
-    receiver = Receiver(open_run_log(db_path))
+def test_one_alert_per_job(db_path: str) -> None:
+    receiver = Receiver(open_db(db_path))
 
     _, body = receiver.handle_alertmanager(json.loads(load("firing_two")), now=NOW)
 
@@ -109,7 +109,7 @@ def post(
 
 
 def test_post_sample_payload_answers_202(db_path: str) -> None:
-    app = Receiver(open_run_log(db_path))
+    app = Receiver(open_db(db_path))
 
     status, body = post(app, load("firing_one"))
 
@@ -119,7 +119,7 @@ def test_post_sample_payload_answers_202(db_path: str) -> None:
 
 
 def test_post_twice_is_deduplicated(db_path: str) -> None:
-    app = Receiver(open_run_log(db_path))
+    app = Receiver(open_db(db_path))
 
     post(app, load("firing_one"))
     _, body = post(app, load("firing_one"))
@@ -129,7 +129,7 @@ def test_post_twice_is_deduplicated(db_path: str) -> None:
 
 
 def test_wrong_path_is_404(db_path: str) -> None:
-    app = Receiver(open_run_log(db_path))
+    app = Receiver(open_db(db_path))
 
     status, _ = post(app, load("firing_one"), path="/webhook/pagerduty")
 
@@ -138,7 +138,7 @@ def test_wrong_path_is_404(db_path: str) -> None:
 
 
 def test_body_that_is_not_json_is_400(db_path: str) -> None:
-    app = Receiver(open_run_log(db_path))
+    app = Receiver(open_db(db_path))
 
     status, body = post(app, b"not json")
 
@@ -147,7 +147,7 @@ def test_body_that_is_not_json_is_400(db_path: str) -> None:
 
 
 def test_payload_we_cannot_read_is_400(db_path: str) -> None:
-    app = Receiver(open_run_log(db_path))
+    app = Receiver(open_db(db_path))
 
     status, body = post(app, b'{"alerts": "not a list"}')
 
@@ -156,7 +156,7 @@ def test_payload_we_cannot_read_is_400(db_path: str) -> None:
 
 
 def test_body_over_one_mb_is_413(db_path: str) -> None:
-    app = Receiver(open_run_log(db_path))
+    app = Receiver(open_db(db_path))
 
     status, body = post(app, b"x" * 1_000_001)
 
@@ -165,7 +165,7 @@ def test_body_over_one_mb_is_413(db_path: str) -> None:
 
 
 def test_with_a_token_set_the_request_must_send_it(db_path: str) -> None:
-    app = Receiver(open_run_log(db_path), webhook_token="s3cret")
+    app = Receiver(open_db(db_path), webhook_token="s3cret")
 
     assert post(app, load("firing_one"))[0] == 401
     assert post(app, load("firing_one"), token="wrong")[0] == 401
