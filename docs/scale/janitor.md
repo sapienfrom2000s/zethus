@@ -15,21 +15,21 @@ lost.
 | incident record missing fields (`evidence_that_proved_it`, `verified`) | opens a PR with the missing fields marked, asks the owner to fill them |
 | context file query that no longer works (metric renamed, log label changed) | opens a PR proposing the fix, or an issue if it cannot tell what changed |
 | state file not updated for a long time (service is dead or file is stuck) | opens a PR removing the dead service, or an issue |
-| alert name seen in recent runs but present in no incident's `alert_names` | opens an issue: "this alert is unknown to us, worth an incident record?" |
+| alert name seen in recent jobs but present in no incident's `alert_names` | opens an issue: "this alert is unknown to us, worth an incident record?" |
 
 ## What it proposes after a real incident
 
 This part may use one LLM call, with the same rules as the main agent
 (small input, fixed output shape):
 
-- a draft incident record from the run log + the Slack feedback
+- a draft incident record from the job table + the Slack feedback
   ("correct"/"wrong" and the real cause)
 - an update to the service's context file: new known issue, a new fixed
   query if a useful one was missing
 - an eval fixture for the new incident
 
 All of it lands as one PR per incident, with a short description: what
-changed, why, and which run/incident it comes from.
+changed, why, and which job/incident it comes from.
 
 ## Rules
 
@@ -40,8 +40,8 @@ changed, why, and which run/incident it comes from.
    when a real incident needs summarizing.
 4. Every PR says which incident or check it comes from, so a reviewer can
    verify.
-5. Drafts carry log content as quoted data, never as normal text — run logs
-   can contain fake instructions, same as in security.md.
+5. Drafts carry log content as quoted data, never as normal text — rows
+   in the job table can contain fake instructions, same as in security.md.
 
 ## Guards against PR fatigue
 
@@ -61,5 +61,5 @@ poisons the knowledge base.
 
 1. Plain-code checks first (file exists, fields present, query works). They
    catch most rot.
-2. The LLM part (drafting incident records from a run) only after the
+2. The LLM part (drafting incident records from a job) only after the
    checks are trusted.
