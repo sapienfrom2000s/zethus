@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from zethus.alertmanager.handler import alertmanager_handler
+from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.db import open_db
 from zethus.webhook_handler import WebhookHandler
 

@@ -7,7 +7,7 @@ from datetime import timedelta
 from typing import Any
 
 from zethus.alertmanager.alerts import InvalidPayload
-from zethus.alertmanager.handler import alertmanager_handler
+from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.db import Jobs
 
 log = logging.getLogger(__name__)
