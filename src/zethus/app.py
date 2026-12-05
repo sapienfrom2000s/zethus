@@ -2,6 +2,7 @@ import logging
 import os
 from datetime import timedelta
 
+from zethus import __version__
 from zethus.db import open_db
 from zethus.webhook_handler import DEFAULT_DEDUP_MINUTES, WebhookHandler
 
@@ -23,3 +24,23 @@ def from_env() -> WebhookHandler:
 
 
 app = from_env()
+
+
+def main() -> None:
+    """Print the pipeline status until the later steps are built."""
+    steps = [
+        "webhook receiver: built (runs in just serve)",
+        "context fetch: not built",
+        "live queries: not built",
+        "LLM call: not built",
+        "Slack post: not built",
+        "job table: not built",
+    ]
+    print(f"zethus {__version__} — pipeline not wired yet.")
+    print("Planned steps (docs/mvp.md):")
+    for step in steps:
+        print(f"  - {step}")
+
+
+if __name__ == "__main__":
+    main()
