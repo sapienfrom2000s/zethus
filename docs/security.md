@@ -44,11 +44,11 @@ achieve:
 - every claim must link to a real log line, metric or deploy — a lie has to
   show a link the reader can check
 - fixed queries and capped output limit what fetched text reaches the model
-- the run log stores what the agent read — attempts are visible afterwards
+- the job table stores what the agent read — attempts are visible afterwards
 - log text is quoted in Slack, never shown as the agent's own words
 
 ## Credentials
 
 Never in Git. Read from environment variables at startup (a `.env` file on
 the host for now). One token per purpose, each scoped small. Tokens never
-appear in the run log or the LLM's context.
+appear in the job table or the LLM's context.

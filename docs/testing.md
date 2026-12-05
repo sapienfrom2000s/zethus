@@ -4,7 +4,7 @@ Two different jobs:
 
 - **tests** — prove the plumbing works. No LLM involved.
 - **evals** — measure whether the agent's answers are right. LLM involved,
-  but all data comes from recorded fixtures, so runs are repeatable and free.
+  but all data comes from recorded fixtures, so the results are repeatable and free.
 
 Eval scores are information for the humans who decide permissions. As of
 now, evals do not control permission levels — a person reads the scores and
@@ -16,7 +16,7 @@ decides.
 - Context fetch: given a service ID, returns the right context, incidents,
   changes and dependencies, gathered in parallel.
 - Output schema: the LLM's JSON must match the fixed schema (hypothesis,
-  evidence, confidence, next_step). Invalid output → one retry → the run
+  evidence, confidence, next_step). Invalid output → one retry → the job
   fails loudly. Never a free-form Slack post.
 
 ## Evals

@@ -10,7 +10,7 @@ together.
 | Past incidents | what broke before, and how it was fixed | hand-written from postmortems | JSON files |
 | System context | the team's notes: quirks, safe vs forbidden actions, fixed queries | the owning team | JSON/YAML files |
 | Change events | what changed recently: deploys, config, flags | one webhook ingester (ArgoCD or GitHub Actions) | local DB |
-| Agent state | what the agent learned from its own runs: alert stats, query usefulness, feedback counts | the system itself, auto-updated after each run | JSON file per service |
+| Agent state | what the agent learned from its own jobs: alert stats, query usefulness, feedback counts | the system itself, auto-updated after each job | JSON file per service |
 
 ## People write. The agent only reads.
 
@@ -37,13 +37,13 @@ and "things the agent sees".
 
 The first four layers in the table are written by people. The state file
 is written by the system itself, one per service, auto-updated after each
-run and after each Slack feedback ("correct" / "wrong"):
+job and after each Slack feedback ("correct" / "wrong"):
 
 ```json
 {
   "maintained_by": "system",
   "alert_stats": { "CheckoutErrorRateHigh": { "fires_per_day": 6 } },
-  "query_usefulness": { "error_tail": "useful evidence in 8 of 9 runs" },
+  "query_usefulness": { "error_tail": "useful evidence in 8 of 9 jobs" },
   "hypothesis_feedback": { "correct": 4, "wrong": 1 },
   "observed_notes": ["error spikes followed a deploy in 5 of 6 cases"]
 }
@@ -60,5 +60,5 @@ Rules:
 2. Never policy. It informs, it never decides permissions or actions.
 3. Read only through a tool, treated as data, not instructions — same
    prompt-injection rules as logs.
-4. Capped size, fixed fields. It is a small notebook distilled from the run
-   log, not a copy of it.
+4. Capped size, fixed fields. It is a small notebook distilled from the job
+   table, not a copy of it.

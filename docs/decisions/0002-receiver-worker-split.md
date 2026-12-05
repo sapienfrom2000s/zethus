@@ -6,8 +6,8 @@ Status: decided
 ## Approaches
 
 Both approaches handle the webhook the same way: dedup check → insert
-one pending row in the run-log table → answer 202. In both, the
-run-log table is the queue. No Redis, no Celery.
+one pending row in the `jobs` table → answer 202. In both, the
+`jobs` table is the queue. No Redis, no Celery.
 
 They differ in where the investigation runs:
 
@@ -28,7 +28,7 @@ entry point, and no worker loop.
 
 An investigation takes up to a few minutes. The webhook must answer in
 under a second. If the investigation blocks the process, the sender
-times out and retries, which gives duplicate runs.
+times out and retries, which gives duplicate jobs.
 
 So every call inside an investigation must be `async` (HTTP, LLM, Slack,
 database).

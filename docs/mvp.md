@@ -21,7 +21,7 @@ shows known noise, the output says so and stops).
 
 1. **Webhook receiver** — turn the incoming alert into a service name plus a
    fixed set of fields (severity, start time, description). Then: dedup
-   check → insert one pending row in the run-log table → answer 202
+   check → insert one pending row in the `jobs` table → answer 202
    immediately. The handler never investigates (decision 0002). The
    investigation starts as a background task in the same process and runs
    the steps below. One investigation at a time.
@@ -37,7 +37,7 @@ shows known noise, the output says so and stops).
 5. **The LLM call** — one call (max two) with everything above. Returns the
    fixed JSON: hypothesis, evidence, confidence, next_step.
 6. **Slack post.**
-7. **Run log** — store every run (input alert, every tool output, the LLM's
+7. **Job table** — store every job (input alert, every tool output, the LLM's
    prompt and reply, the Slack message) as one row. This table also doubles
    as the queue: a pending row is work waiting to run. Your debug view for now is a
    SQL query or a JSON dump — no UI.
