@@ -1,0 +1,172 @@
+{
+  "nodes": [
+    {
+      "id": "web-frontend",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["web-bff"]
+    },
+    {
+      "id": "web-bff",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": [
+        "auth-service",
+        "catalog-service",
+        "search-service",
+        "cart-service",
+        "checkout-service"
+      ]
+    },
+    {
+      "id": "auth-service",
+      "kind": "service",
+      "owner": "identity-team",
+      "depends_on": ["postgres-users", "redis-sessions"]
+    },
+    {
+      "id": "catalog-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["postgres-catalog", "redis-cache", "pricing-service", "kafka"]
+    },
+    {
+      "id": "pricing-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["postgres-pricing", "redis-cache", "catalog-service"]
+    },
+    {
+      "id": "search-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["elasticsearch", "catalog-service", "kafka"]
+    },
+    {
+      "id": "cart-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["postgres-cart", "redis-cart"]
+    },
+    {
+      "id": "checkout-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": [
+        "cart-service",
+        "pricing-service",
+        "inventory-service",
+        "payments-service",
+        "order-service"
+      ]
+    },
+    {
+      "id": "payments-service",
+      "kind": "service",
+      "owner": "payments-team",
+      "depends_on": ["postgres-payments", "fraud-service", "kafka", "payment-provider"]
+    },
+    {
+      "id": "fraud-service",
+      "kind": "service",
+      "owner": "payments-team",
+      "depends_on": ["postgres-fraud", "kafka"]
+    },
+    {
+      "id": "inventory-service",
+      "kind": "service",
+      "owner": "supply-team",
+      "depends_on": ["postgres-inventory", "order-service", "kafka"]
+    },
+    {
+      "id": "order-service",
+      "kind": "service",
+      "owner": "supply-team",
+      "depends_on": [
+        "postgres-orders",
+        "inventory-service",
+        "payments-service",
+        "kafka"
+      ]
+    },
+    {
+      "id": "notifications-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["kafka", "email-provider"]
+    },
+    {
+      "id": "postgres-users",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "redis-sessions",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-catalog",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "redis-cache",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-pricing",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "elasticsearch",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-cart",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "redis-cart",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-payments",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-fraud",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-inventory",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-orders",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "kafka",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "payment-provider",
+      "kind": "external"
+    },
+    {
+      "id": "email-provider",
+      "kind": "external"
+    }
+  ]
+}
