@@ -46,11 +46,31 @@ one dead server causes no loss of data.
 
 Rules for the infrastructure:
 
-- Each database belongs to one service only. No other service reads it.
 - `redis-cache` is shared by `catalog-service` and `pricing-service`.
 - Every database and `elasticsearch` keep a copy of the data on disk.
   `redis-sessions` does not. If it restarts, all customers log in again.
 - `postgres-cart` holds the carts. `redis-cart` holds only a fast copy of them.
+
+## No two services share a database
+
+Each of the 8 databases belongs to one service only. That service is the only
+one that reads it and writes to it. If another service needs data from it, it
+asks the owner service.
+
+The shop keeps this rule for four reasons:
+
+1. **One team is responsible.** The team that owns a service also owns its
+   database. When something is wrong there, it is clear who fixes it.
+2. **A change does not break other services.** A team can change its own tables.
+   No other service reads them, so no other service is affected.
+3. **The cause of a problem is clear.** When a database is slow, only one
+   service sends requests to it. So only one service can be the cause.
+4. **`graph.json` shows every link.** A shared database is a link that the
+   graph does not show. The agent reads the graph to find the possible causes
+   of an alert, so a hidden link would make the agent miss a cause.
+
+The rule is for databases only. `redis-cache` and `kafka` are shared, and that
+is fine. They hold copies and messages, not the main data.
 
 ## Outside services
 
