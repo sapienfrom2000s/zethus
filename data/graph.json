@@ -1,0 +1,184 @@
+{
+  "nodes": [
+    {
+      "id": "web-frontend",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["web-bff"],
+      "slo": "99% of pages load in under 2 seconds"
+    },
+    {
+      "id": "web-bff",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": [
+        "auth-service",
+        "catalog-service",
+        "search-service",
+        "cart-service",
+        "checkout-service"
+      ],
+      "slo": "99.9% of requests succeed in under 800 ms"
+    },
+    {
+      "id": "auth-service",
+      "kind": "service",
+      "owner": "identity-team",
+      "depends_on": ["postgres-users", "redis-sessions"],
+      "slo": "99.9% of requests succeed in under 200 ms"
+    },
+    {
+      "id": "catalog-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["postgres-catalog", "redis-cache", "pricing-service", "kafka"],
+      "slo": "99.9% of requests succeed in under 300 ms"
+    },
+    {
+      "id": "pricing-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["postgres-pricing", "redis-cache", "catalog-service"]
+    },
+    {
+      "id": "search-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["elasticsearch", "catalog-service", "kafka"],
+      "slo": "99% of searches answer in under 500 ms"
+    },
+    {
+      "id": "cart-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["postgres-cart", "redis-cart"],
+      "slo": "99.9% of requests succeed in under 200 ms"
+    },
+    {
+      "id": "checkout-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": [
+        "cart-service",
+        "pricing-service",
+        "inventory-service",
+        "payments-service",
+        "order-service"
+      ],
+      "slo": "99.5% of payment attempts finish in under 5 seconds"
+    },
+    {
+      "id": "payments-service",
+      "kind": "service",
+      "owner": "payments-team",
+      "depends_on": ["postgres-payments", "fraud-service", "kafka", "payment-provider"],
+      "slo": "99.9% of payment attempts get an answer in under 3 seconds"
+    },
+    {
+      "id": "fraud-service",
+      "kind": "service",
+      "owner": "payments-team",
+      "depends_on": ["postgres-fraud", "kafka"],
+      "slo": "99.9% of checks answer in under 500 ms"
+    },
+    {
+      "id": "inventory-service",
+      "kind": "service",
+      "owner": "supply-team",
+      "depends_on": ["postgres-inventory", "order-service", "kafka"],
+      "slo": "99.9% of requests succeed in under 300 ms"
+    },
+    {
+      "id": "order-service",
+      "kind": "service",
+      "owner": "supply-team",
+      "depends_on": [
+        "postgres-orders",
+        "inventory-service",
+        "payments-service",
+        "kafka"
+      ],
+      "slo": "99.9% of requests succeed in under 1 second"
+    },
+    {
+      "id": "notifications-service",
+      "kind": "service",
+      "owner": "store-team",
+      "depends_on": ["kafka", "email-provider"],
+      "slo": "99% of emails are sent within 5 minutes of the order"
+    },
+    {
+      "id": "postgres-users",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "redis-sessions",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-catalog",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "redis-cache",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-pricing",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "elasticsearch",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-cart",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "redis-cart",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-payments",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-fraud",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-inventory",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "postgres-orders",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "kafka",
+      "kind": "infrastructure",
+      "owner": "platform-team"
+    },
+    {
+      "id": "payment-provider",
+      "kind": "external"
+    },
+    {
+      "id": "email-provider",
+      "kind": "external"
+    }
+  ]
+}
