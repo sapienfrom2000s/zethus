@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Remembers what the customer put in the cart.",
+  "notes": [
+    "postgres-cart holds the carts. redis-cart holds only a fast copy of them.",
+    "If redis-cart restarts, no cart is lost. The service reads postgres-cart and the pages get slower.",
+    "If postgres-cart is down, customers whose cart is in redis-cart still see their cart. The others see an empty cart. This mixed picture is normal for this failure.",
+    "Carts with no activity for 7 days are deleted on purpose."
+  ]
+}

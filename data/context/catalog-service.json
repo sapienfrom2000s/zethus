@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Holds the products of the shop.",
+  "notes": [
+    "The shop staff edit the product data. Many reports of a wrong product page are data mistakes, not outages.",
+    "It writes the 'product changed' message to kafka. If kafka is down, the pages work, but search shows old data.",
+    "It calls pricing-service for every product page. The two services are slow at the same time when one of them is slow. Check which one was deployed last.",
+    "After redis-cache restarts, postgres-catalog gets many more requests for about 15 minutes."
+  ]
+}

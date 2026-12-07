@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Checks if a payment looks like fraud.",
+  "notes": [
+    "Only payments-service calls this service. A problem here stops all payments.",
+    "The payments team changes the rules. A bad rule can block many good customers, and no service is down.",
+    "To spot a bad rule, look for many 'blocked' answers in a short time and for a deploy just before.",
+    "If this service is slow, payments-service and checkout-service show slow answers. This service may show no alert."
+  ]
+}

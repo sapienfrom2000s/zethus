@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Runs the buy step: cart, price, stock, payment, order.",
+  "notes": [
+    "This service keeps no data. Its errors almost always come from one of the five services it calls.",
+    "The log line 'order step failed' after a successful payment means the customer paid, but no order exists. This needs a person from the supply team at once.",
+    "It waits 5 seconds for payments-service. A slow payment shows up as an error here first.",
+    "It checks the stock, but it does not reserve the items. 'Out of stock' errors at the order step are expected now and then."
+  ]
+}

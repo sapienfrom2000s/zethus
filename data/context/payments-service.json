@@ -1,0 +1,10 @@
+{
+  "what_it_does": "Takes the money from the customer.",
+  "notes": [
+    "payment-provider is outside the shop. We can only see that our calls to it fail.",
+    "If payment-provider is slow, checkout-service sends an alert before this service does.",
+    "Every payment has a unique id, so a customer who tries again is not charged twice. A report of a double charge must be checked by hand in postgres-payments.",
+    "It does not take a payment while fraud-service gives no answer. If fraud-service is down, all payments stop.",
+    "If it cannot write to kafka, the payment still works. Only the email to the customer is missing."
+  ]
+}

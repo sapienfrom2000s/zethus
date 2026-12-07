@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Counts how many items are in stock.",
+  "notes": [
+    "The stock counts come from the warehouse scanners. The counts arrive through kafka. If kafka is down, the counts get old.",
+    "It checks the stock, but it does not reserve the items. The reservation is done by order-service.",
+    "It calls order-service to see how many items are reserved in open orders. If order-service is slow, the stock checks are slow.",
+    "A negative stock count in the log is a data problem from the warehouse. It is not a service failure."
+  ]
+}
