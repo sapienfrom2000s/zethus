@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Creates the order after the payment.",
+  "notes": [
+    "It confirms the payment with payments-service before it creates an order. It never creates an order without a completed payment.",
+    "If an item is no longer in stock at this step, it stops the order and asks payments-service to give the money back. The customer sees 'order cancelled'.",
+    "It writes the 'order created' message to kafka. If kafka is down, the orders are still created, but no email is sent.",
+    "It calls inventory-service to reserve the items. The two services call each other, so if one is slow, both are slow. Check the change events to see which one changed last."
+  ]
+}

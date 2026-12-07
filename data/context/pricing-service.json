@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Holds the prices and the price rules.",
+  "notes": [
+    "This is the newest service. The prices were moved here from catalog-service a few months ago.",
+    "No alert fires for a wrong price. A report of a wrong price must be checked by hand in postgres-pricing.",
+    "A price rule can use the product category. The category comes from catalog-service, so a category change can change prices.",
+    "Do not run bulk price imports during business hours. They make all price lookups slow."
+  ]
+}

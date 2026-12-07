@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Checks who the customer is.",
+  "notes": [
+    "A restart of redis-sessions logs out every customer at once. Then postgres-users gets a flood of login requests.",
+    "If redis-sessions is down, every request reads postgres-users. The service still works, but slowly. Watch the load on postgres-users.",
+    "Many failed logins after a session problem are expected. They stop after about an hour.",
+    "Accounts are locked after 5 wrong passwords. This causes support complaints, but it is not an incident."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Answers the search box.",
+  "notes": [
+    "It rebuilds its search data every night at 02:00. Slow answers between 02:00 and 03:00 are normal and are not an incident.",
+    "It reads the 'product changed' message from kafka. If kafka is down, search shows old product names and products that are sold out.",
+    "Only this service uses elasticsearch. If elasticsearch is down, only the search is affected.",
+    "If the search results look wrong and there are no errors, run a full rebuild before you investigate further."
+  ]
+}

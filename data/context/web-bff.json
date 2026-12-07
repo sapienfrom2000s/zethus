@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Takes all requests from the pages and calls the other services.",
+  "notes": [
+    "This service keeps no data. Its errors almost always come from a service it calls.",
+    "It calls auth-service on every request. If auth-service is slow, every page is slow.",
+    "One product page makes 3 to 4 calls to other services. The page is as slow as the slowest call.",
+    "A high error rate with no slow or failing dependency usually means a bad deploy of this service."
+  ]
+}

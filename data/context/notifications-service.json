@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Sends the emails to the customer.",
+  "notes": [
+    "It only reads messages from kafka. No other service calls it.",
+    "If kafka is down or slow, the emails are late. The orders are fine.",
+    "email-provider is outside the shop. If it is down, this service tries again for up to one hour for each email.",
+    "A growing number of unsent emails usually means email-provider is rejecting our emails. Check for a change in the email template."
+  ]
+}

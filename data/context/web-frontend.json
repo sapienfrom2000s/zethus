@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Shows the shop pages on the customer's device.",
+  "notes": [
+    "This is a set of files on the CDN. It never calls the backend directly. It calls web-bff only.",
+    "A blank page usually means the files did not load. Check the CDN first, then the last release.",
+    "After a release, some customers run the old version for up to a day. Mixed versions in error reports are normal.",
+    "This service sends no alerts of its own. Only page load times are measured."
+  ]
+}
