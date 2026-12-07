@@ -4,8 +4,7 @@
       "id": "web-frontend",
       "kind": "service",
       "owner": "store-team",
-      "depends_on": ["web-bff"],
-      "slo": "99% of pages load in under 2 seconds"
+      "depends_on": ["web-bff"]
     },
     {
       "id": "web-bff",
@@ -17,22 +16,19 @@
         "search-service",
         "cart-service",
         "checkout-service"
-      ],
-      "slo": "99.9% of requests succeed in under 800 ms"
+      ]
     },
     {
       "id": "auth-service",
       "kind": "service",
       "owner": "identity-team",
-      "depends_on": ["postgres-users", "redis-sessions"],
-      "slo": "99.9% of requests succeed in under 200 ms"
+      "depends_on": ["postgres-users", "redis-sessions"]
     },
     {
       "id": "catalog-service",
       "kind": "service",
       "owner": "store-team",
-      "depends_on": ["postgres-catalog", "redis-cache", "pricing-service", "kafka"],
-      "slo": "99.9% of requests succeed in under 300 ms"
+      "depends_on": ["postgres-catalog", "redis-cache", "pricing-service", "kafka"]
     },
     {
       "id": "pricing-service",
@@ -44,15 +40,13 @@
       "id": "search-service",
       "kind": "service",
       "owner": "store-team",
-      "depends_on": ["elasticsearch", "catalog-service", "kafka"],
-      "slo": "99% of searches answer in under 500 ms"
+      "depends_on": ["elasticsearch", "catalog-service", "kafka"]
     },
     {
       "id": "cart-service",
       "kind": "service",
       "owner": "store-team",
-      "depends_on": ["postgres-cart", "redis-cart"],
-      "slo": "99.9% of requests succeed in under 200 ms"
+      "depends_on": ["postgres-cart", "redis-cart"]
     },
     {
       "id": "checkout-service",
@@ -64,29 +58,25 @@
         "inventory-service",
         "payments-service",
         "order-service"
-      ],
-      "slo": "99.5% of payment attempts finish in under 5 seconds"
+      ]
     },
     {
       "id": "payments-service",
       "kind": "service",
       "owner": "payments-team",
-      "depends_on": ["postgres-payments", "fraud-service", "kafka", "payment-provider"],
-      "slo": "99.9% of payment attempts get an answer in under 3 seconds"
+      "depends_on": ["postgres-payments", "fraud-service", "kafka", "payment-provider"]
     },
     {
       "id": "fraud-service",
       "kind": "service",
       "owner": "payments-team",
-      "depends_on": ["postgres-fraud", "kafka"],
-      "slo": "99.9% of checks answer in under 500 ms"
+      "depends_on": ["postgres-fraud", "kafka"]
     },
     {
       "id": "inventory-service",
       "kind": "service",
       "owner": "supply-team",
-      "depends_on": ["postgres-inventory", "order-service", "kafka"],
-      "slo": "99.9% of requests succeed in under 300 ms"
+      "depends_on": ["postgres-inventory", "order-service", "kafka"]
     },
     {
       "id": "order-service",
@@ -97,15 +87,13 @@
         "inventory-service",
         "payments-service",
         "kafka"
-      ],
-      "slo": "99.9% of requests succeed in under 1 second"
+      ]
     },
     {
       "id": "notifications-service",
       "kind": "service",
       "owner": "store-team",
-      "depends_on": ["kafka", "email-provider"],
-      "slo": "99% of emails are sent within 5 minutes of the order"
+      "depends_on": ["kafka", "email-provider"]
     },
     {
       "id": "postgres-users",

@@ -3,25 +3,23 @@
 This is a made-up online shop. It has the same shape as a real system of medium
 size. The machine copy is `graph.json`. This file is the same content in words.
 
-An SLO is the target a service must meet.
-
 ## Services
 
-| Service | Owner | What it does | Calls | Is called by | SLO |
+| Service | Owner | What it does | Calls | Is called by |
 |---|---|---|---|---|---|
-| `web-frontend` | store-team | Shows the shop pages on the customer's device | `web-bff` | Nobody (the customer's device calls it) | 99% of pages load in under 2 seconds |
-| `web-bff` | store-team | Takes all requests from the pages and calls the other services | `auth-service`, `catalog-service`, `search-service`, `cart-service`, `checkout-service` | `web-frontend` | 99.9% of requests succeed in under 800 ms |
-| `auth-service` | identity-team | Checks who the customer is | `postgres-users`, `redis-sessions` | `web-bff` | 99.9% of requests succeed in under 200 ms |
-| `catalog-service` | store-team | Holds the products | `postgres-catalog`, `redis-cache`, `pricing-service`, `kafka` | `web-bff`, `search-service`, `pricing-service` | 99.9% of requests succeed in under 300 ms |
-| `pricing-service` | store-team | Holds the prices and the price rules | `postgres-pricing`, `redis-cache`, `catalog-service` | `catalog-service`, `checkout-service` | Not set yet. This is the newest service. |
-| `search-service` | store-team | Answers the search box | `elasticsearch`, `catalog-service`, `kafka` | `web-bff` | 99% of searches answer in under 500 ms |
-| `cart-service` | store-team | Remembers the cart | `postgres-cart`, `redis-cart` | `web-bff`, `checkout-service` | 99.9% of requests succeed in under 200 ms |
-| `checkout-service` | store-team | Runs the buy step | `cart-service`, `pricing-service`, `inventory-service`, `payments-service`, `order-service` | `web-bff` | 99.5% of payment attempts finish in under 5 seconds |
-| `payments-service` | payments-team | Takes the money | `postgres-payments`, `fraud-service`, `kafka`, `payment-provider` | `checkout-service`, `order-service` | 99.9% of payment attempts get an answer in under 3 seconds |
-| `fraud-service` | payments-team | Checks if a payment looks like fraud | `postgres-fraud`, `kafka` | `payments-service` | 99.9% of checks answer in under 500 ms |
-| `inventory-service` | supply-team | Counts the stock | `postgres-inventory`, `order-service`, `kafka` | `checkout-service`, `order-service` | 99.9% of requests succeed in under 300 ms |
-| `order-service` | supply-team | Creates the order after the payment | `postgres-orders`, `inventory-service`, `payments-service`, `kafka` | `checkout-service`, `inventory-service` | 99.9% of requests succeed in under 1 second |
-| `notifications-service` | store-team | Sends the emails | `kafka`, `email-provider` | Nobody (it reads messages from `kafka`) | 99% of emails are sent within 5 minutes of the order |
+| `web-frontend` | store-team | Shows the shop pages on the customer's device | `web-bff` | Nobody (the customer's device calls it) |
+| `web-bff` | store-team | Takes all requests from the pages and calls the other services | `auth-service`, `catalog-service`, `search-service`, `cart-service`, `checkout-service` | `web-frontend` |
+| `auth-service` | identity-team | Checks who the customer is | `postgres-users`, `redis-sessions` | `web-bff` |
+| `catalog-service` | store-team | Holds the products | `postgres-catalog`, `redis-cache`, `pricing-service`, `kafka` | `web-bff`, `search-service`, `pricing-service` |
+| `pricing-service` | store-team | Holds the prices and the price rules | `postgres-pricing`, `redis-cache`, `catalog-service` | `catalog-service`, `checkout-service` |
+| `search-service` | store-team | Answers the search box | `elasticsearch`, `catalog-service`, `kafka` | `web-bff` |
+| `cart-service` | store-team | Remembers the cart | `postgres-cart`, `redis-cart` | `web-bff`, `checkout-service` |
+| `checkout-service` | store-team | Runs the buy step | `cart-service`, `pricing-service`, `inventory-service`, `payments-service`, `order-service` | `web-bff` |
+| `payments-service` | payments-team | Takes the money | `postgres-payments`, `fraud-service`, `kafka`, `payment-provider` | `checkout-service`, `order-service` |
+| `fraud-service` | payments-team | Checks if a payment looks like fraud | `postgres-fraud`, `kafka` | `payments-service` |
+| `inventory-service` | supply-team | Counts the stock | `postgres-inventory`, `order-service`, `kafka` | `checkout-service`, `order-service` |
+| `order-service` | supply-team | Creates the order after the payment | `postgres-orders`, `inventory-service`, `payments-service`, `kafka` | `checkout-service`, `inventory-service` |
+| `notifications-service` | store-team | Sends the emails | `kafka`, `email-provider` | Nobody (it reads messages from `kafka`) |
 
 ## Who calls whom
 
