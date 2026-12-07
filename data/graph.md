@@ -88,15 +88,3 @@ These are run by other companies.
 | "product changed" | `catalog-service` | `search-service` |
 | "payment completed" | `payments-service` | `fraud-service`, `notifications-service` |
 | "order created" | `order-service` | `notifications-service` |
-
-## Cases for testing the agent
-
-| Case | Where it is |
-|---|---|
-| The cause is a service that the alerting service calls directly | `checkout-service` alerts, `payments-service` is the cause |
-| One shared piece fails and many services alert together | `kafka`, `redis-cache` |
-| The cause is two steps away | `web-bff` -> `checkout-service` -> `payments-service` |
-| The cause is in a service of another team | `checkout-service` (store-team) -> `payments-service` (payments-team) |
-| The cause is outside the shop | `payment-provider` |
-| The effect shows up later, through the message queue | `order-service` -> `kafka` -> `notifications-service` |
-| Two services call each other | `catalog-service` <-> `pricing-service`, `order-service` <-> `inventory-service` |
