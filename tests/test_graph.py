@@ -15,6 +15,7 @@ def test_every_id_is_unique():
 
 def test_every_dependency_exists():
     nodes = load_graph()["nodes"]
-    ids = {node["id"] for node in nodes}
-    missing = [d for node in nodes for d in node.get("depends_on", []) if d not in ids]
-    assert missing == []
+    ids = [node["id"] for node in nodes]
+    for node in nodes:
+        for name in node.get("depends_on", []):
+            assert name in ids, f"{node['id']} depends on {name}, but that node does not exist"
