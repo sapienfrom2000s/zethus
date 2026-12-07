@@ -100,4 +100,3 @@ These are run by other companies.
 | The cause is outside the shop | `payment-provider` |
 | The effect shows up later, through the message queue | `order-service` -> `kafka` -> `notifications-service` |
 | Two services call each other | `catalog-service` <-> `pricing-service`, `order-service` <-> `inventory-service` |
-| A service with no notes from the team | `pricing-service` |
