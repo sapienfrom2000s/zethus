@@ -6,7 +6,7 @@ size. The machine copy is `graph.json`. This file is the same content in words.
 ## Services
 
 | Service | Owner | What it does | Calls | Is called by |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | `web-frontend` | store-team | Shows the shop pages on the customer's device | `web-bff` | Nobody (the customer's device calls it) |
 | `web-bff` | store-team | Takes all requests from the pages and calls the other services | `auth-service`, `catalog-service`, `search-service`, `cart-service`, `checkout-service` | `web-frontend` |
 | `auth-service` | identity-team | Checks who the customer is | `postgres-users`, `redis-sessions` | `web-bff` |
