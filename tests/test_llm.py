@@ -39,6 +39,7 @@ class FakeLLMHandler(BaseHTTPRequestHandler):
         server.requests.append(
             {
                 "authorization": self.headers.get("Authorization"),
+                "headers": dict(self.headers),
                 "body": json.loads(self.rfile.read(length)),
             }
         )
@@ -88,6 +89,7 @@ def test_sends_the_prompt_with_the_key_and_the_model(
     assert result["reply"] == GOOD_REPLY
     (request,) = server.requests
     assert request["authorization"] == "Bearer test-key"
+    assert request["headers"]["x-opencode-session"]
     assert request["body"]["model"] == "test-model"
     assert request["body"]["messages"] == [{"role": "user", "content": result["prompt"]}]
     assert "note one" in result["prompt"]
