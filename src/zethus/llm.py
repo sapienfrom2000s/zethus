@@ -1,5 +1,6 @@
 import json
 import os
+import uuid
 from typing import TypedDict
 
 import httpx
@@ -50,7 +51,10 @@ async def call_llm(prompt: str) -> str:
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0,
     }
-    headers = {"Authorization": f"Bearer {api_key}"}
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "x-opencode-session": str(uuid.uuid4()),
+    }
     async with httpx.AsyncClient(timeout=120) as client:
         url = base_url.rstrip("/") + "/chat/completions"
         response = await client.post(url, json=body, headers=headers)
