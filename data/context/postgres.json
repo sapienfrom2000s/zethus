@@ -1,0 +1,8 @@
+{
+  "what_it_does": "Holds all the data of the shop on disk.",
+  "notes": [
+    "Only web-bff talks to postgres. No other service reads it or writes to it.",
+    "A slow query here makes every page slow, because each page needs the data.",
+    "When postgres is slow, check the last change to web-bff first. A new release can bring a heavy query."
+  ]
+}

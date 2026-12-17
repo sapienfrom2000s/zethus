@@ -1,0 +1,8 @@
+{
+  "what_it_does": "Holds fast copies of the data that is read most often.",
+  "notes": [
+    "Only web-bff talks to redis. No other service reads it or writes to it.",
+    "It keeps no data on disk. If it restarts, all copies are gone and postgres gets many more requests for about 15 minutes.",
+    "It is used for fast reads only. The real data is always in postgres, so nothing is lost when redis is down. Pages are only slower."
+  ]
+}
