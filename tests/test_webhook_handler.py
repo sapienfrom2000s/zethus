@@ -1,12 +1,15 @@
 import asyncio
 import json
 import sqlite3
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from test_llm import GOOD_REPLY, start, stop
+from test_queries import FakeLoki
 from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.db import open_db
 from zethus.webhook_handler import WebhookHandler
@@ -14,6 +17,7 @@ from zethus.webhook_handler import WebhookHandler
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
 WINDOW = timedelta(minutes=15)
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def load(name: str) -> bytes:
@@ -89,6 +93,12 @@ def test_one_alert_per_job(db_path: str) -> None:
 def post(
     app: WebhookHandler, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
 ) -> tuple[int, dict[str, Any]]:
+    return asyncio.run(post_async(app, body, token, path))
+
+
+async def post_async(
+    app: WebhookHandler, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
+) -> tuple[int, dict[str, Any]]:
     headers = [(b"content-type", b"application/json")]
     if token is not None:
         headers.append((b"authorization", f"Bearer {token}".encode()))
@@ -101,8 +111,18 @@ def post(
     async def send(message: dict[str, Any]) -> None:
         sent.append(message)
 
-    asyncio.run(app(scope, receive, send))
+    await app(scope, receive, send)
     return sent[0]["status"], json.loads(sent[1]["body"])
+
+
+def payload(service: str) -> bytes:
+    alert = {
+        "status": "firing",
+        "labels": {"alertname": "HighErrorRate", "service": service},
+        "annotations": {"summary": "error rate is above 5%"},
+        "startsAt": "2026-12-17T12:00:00Z",
+    }
+    return json.dumps({"alerts": [alert]}).encode()
 
 
 def test_post_sample_payload_answers_202(db_path: str) -> None:
@@ -163,3 +183,85 @@ def test_with_a_token_set_the_request_must_send_it(db_path: str) -> None:
 
     assert status == 202
     assert len(rows(db_path)) == 1
+
+
+def test_webhook_starts_the_analysis_and_stores_the_reply(
+    db_path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loki = FakeLoki()
+    threading.Thread(target=loki.serve_forever, daemon=True).start()
+    llm = start([json.dumps(GOOD_REPLY)])
+    monkeypatch.setenv("LOKI_URL", loki.url)
+    monkeypatch.setenv("LLM_BASE_URL", llm.url)
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_MODEL", "test-model")
+    app = WebhookHandler(open_db(db_path), data_dir=DATA_DIR)
+
+    async def post_and_wait() -> int:
+        status, _ = await post_async(app, payload("web-bff"))
+        for _ in range(200):
+            await asyncio.sleep(0.01)
+            if rows(db_path)[0]["status"] != "running":
+                break
+        return status
+
+    try:
+        status = asyncio.run(post_and_wait())
+    finally:
+        loki.shutdown()
+        loki.server_close()
+        stop(llm)
+
+    assert status == 202
+    (row,) = rows(db_path)
+    assert row["status"] == "done"
+    assert json.loads(row["reply"]) == GOOD_REPLY
+    assert "web-bff" in row["prompt"]
+
+
+def test_bad_llm_answer_marks_the_job_failed(
+    db_path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loki = FakeLoki()
+    threading.Thread(target=loki.serve_forever, daemon=True).start()
+    llm = start(["not json", "still not json"])
+    monkeypatch.setenv("LOKI_URL", loki.url)
+    monkeypatch.setenv("LLM_BASE_URL", llm.url)
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_MODEL", "test-model")
+    app = WebhookHandler(open_db(db_path), data_dir=DATA_DIR)
+
+    async def post_and_wait() -> None:
+        await post_async(app, payload("web-bff"))
+        for _ in range(200):
+            await asyncio.sleep(0.01)
+            if rows(db_path)[0]["status"] != "running":
+                break
+
+    try:
+        asyncio.run(post_and_wait())
+    finally:
+        loki.shutdown()
+        loki.server_close()
+        stop(llm)
+
+    (row,) = rows(db_path)
+    assert row["status"] == "failed"
+    assert "fixed shape" in json.loads(row["reply"])["error"]
+
+
+def test_unknown_service_marks_the_job_failed(db_path: str) -> None:
+    app = WebhookHandler(open_db(db_path), data_dir=DATA_DIR)
+
+    async def post_and_wait() -> None:
+        await post_async(app, payload("no-such-service"))
+        for _ in range(200):
+            await asyncio.sleep(0.01)
+            if rows(db_path)[0]["status"] != "running":
+                break
+
+    asyncio.run(post_and_wait())
+
+    (row,) = rows(db_path)
+    assert row["status"] == "failed"
+    assert "unknown service" in json.loads(row["reply"])["error"]

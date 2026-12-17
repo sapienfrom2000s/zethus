@@ -1,6 +1,7 @@
 import logging
 import os
 from datetime import timedelta
+from pathlib import Path
 
 from zethus import __version__
 from zethus.db import open_db
@@ -20,24 +21,22 @@ def from_env() -> WebhookHandler:
     if minutes <= 0:
         raise SystemExit("ZETHUS_DEDUP_MINUTES must be a positive whole number")
     jobs = open_db(os.environ.get("ZETHUS_DB_PATH", "zethus.sqlite3"))
-    return WebhookHandler(jobs, token, timedelta(minutes=minutes))
+    data_dir = Path(os.environ.get("ZETHUS_DATA_DIR", "data"))
+    return WebhookHandler(jobs, token, timedelta(minutes=minutes), data_dir)
 
 
 app = from_env()
 
 
 def main() -> None:
-    """Print the pipeline status until the later steps are built."""
     steps = [
-        "webhook receiver: built (runs in just serve)",
-        "context fetch: not built",
-        "live queries: not built",
-        "LLM call: not built",
+        "webhook receiver: built",
+        "context fetch: built",
+        "log queries: built (Loki only)",
+        "LLM call: built",
         "Slack post: not built",
-        "job table: not built",
     ]
-    print(f"zethus {__version__} — pipeline not wired yet.")
-    print("Planned steps (docs/mvp.md):")
+    print(f"zethus {__version__}: pipeline status")
     for step in steps:
         print(f"  - {step}")
 
