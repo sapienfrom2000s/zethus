@@ -1,4 +1,4 @@
-# Local Loki for development. Start with: docker compose up -d
+# Start with: just stream-logs
 services:
   loki:
     image: grafana/loki:3.5.0

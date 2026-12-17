@@ -1,4 +1,3 @@
-# Settings for the local Loki started by compose.yaml.
 auth_enabled: false
 
 server:
