@@ -10,8 +10,6 @@ from typing import TypedDict
 from zethus.context import fetch_context
 
 MAX_LINES = 50
-# Loki gives back at most this many lines, so "total" is exact up to this number.
-FETCH_LIMIT = 1000
 LOOKBACK = timedelta(hours=6)
 
 
@@ -24,8 +22,6 @@ class QueryResult(TypedDict):
     name: str
     query: str
     lines: list[LogLine]
-    showing: int
-    total: int
     note: str
 
 
@@ -40,7 +36,7 @@ def _ask_loki(url: str, query: str, now: datetime) -> list[LogLine]:
             "query": query,
             "start": int((now - LOOKBACK).timestamp()) * 1_000_000_000,
             "end": int(now.timestamp()) * 1_000_000_000,
-            "limit": FETCH_LIMIT,
+            "limit": MAX_LINES,
             "direction": "backward",
         }
     )
@@ -64,29 +60,13 @@ def _run_query(url: str, name: str, query: str, now: datetime) -> QueryResult:
             "name": name,
             "query": query,
             "lines": [],
-            "showing": 0,
-            "total": 0,
             "note": f"query failed, no log lines: {error}",
         }
 
-    total = len(lines)
-    if total > MAX_LINES:
-        return {
-            "name": name,
-            "query": query,
-            "lines": lines[:MAX_LINES],
-            "showing": MAX_LINES,
-            "total": total,
-            "note": f"showing {MAX_LINES} of {total} lines",
-        }
-    return {
-        "name": name,
-        "query": query,
-        "lines": lines,
-        "showing": total,
-        "total": total,
-        "note": "",
-    }
+    note = ""
+    if len(lines) == MAX_LINES:
+        note = f"showing the newest {MAX_LINES} lines, there may be more"
+    return {"name": name, "query": query, "lines": lines, "note": note}
 
 
 def query_logs(

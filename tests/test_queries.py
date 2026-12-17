@@ -7,16 +7,18 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from zethus.queries import MAX_LINES, query_logs
+from zethus.queries import query_logs
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 
 
 class FakeLoki(ThreadingHTTPServer):
-    """A small stand-in for Loki. It answers every query with `line_count` lines."""
+    """A small stand-in for Loki. It answers every query with up to `line_count` lines, and respects the limit."""
 
     line_count = 3
+    # The "limit" value of the last request, so a test can check it.
+    last_limit = ""
 
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), FakeLokiHandler)
@@ -30,11 +32,14 @@ class FakeLokiHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         assert parsed.path == "/loki/api/v1/query_range"
-        query = parse_qs(parsed.query)["query"][0]
+        params = parse_qs(parsed.query)
+        query = params["query"][0]
+        self.server.last_limit = params["limit"][0]
 
         first_ns = int(NOW.timestamp()) * 1_000_000_000 - 60 * 1_000_000_000
+        limit = int(params["limit"][0])
         values = []
-        for i in range(self.server.line_count):
+        for i in range(min(self.server.line_count, limit)):
             values.append([str(first_ns + i * 1_000_000_000), f"line {i} for {query}"])
         body = {"data": {"result": [{"stream": {"service": "web-bff"}, "values": values}]}}
         raw = json.dumps(body).encode()
@@ -68,8 +73,6 @@ def test_runs_every_fixed_query_of_the_service(loki: FakeLoki) -> None:
     for result in bundle["queries"]:
         assert result["query"].startswith("{service=\"web-bff\"}")
         assert len(result["lines"]) == 3
-        assert result["showing"] == 3
-        assert result["total"] == 3
         assert result["note"] == ""
 
 
@@ -81,15 +84,22 @@ def test_line_shape(loki: FakeLoki) -> None:
     assert line["line"] == 'line 0 for {service="web-bff"} | logfmt | level = "error"'
 
 
-def test_more_than_50_lines_are_cut(loki: FakeLoki) -> None:
-    loki.line_count = 60
+def test_asks_loki_for_50_lines_only(loki: FakeLoki) -> None:
+    loki.line_count = 500
 
     result = query_logs("web-bff", DATA_DIR, NOW, loki.url)["queries"][0]
 
-    assert len(result["lines"]) == MAX_LINES
-    assert result["showing"] == 50
-    assert result["total"] == 60
-    assert result["note"] == "showing 50 of 60 lines"
+    assert loki.last_limit == "50"
+    assert len(result["lines"]) == 50
+    assert result["note"] == "showing the newest 50 lines, there may be more"
+
+
+def test_exactly_50_lines_gives_the_same_note(loki: FakeLoki) -> None:
+    loki.line_count = 50
+
+    result = query_logs("web-bff", DATA_DIR, NOW, loki.url)["queries"][0]
+
+    assert result["note"] == "showing the newest 50 lines, there may be more"
 
 
 def test_service_with_no_queries_returns_an_empty_list(loki: FakeLoki) -> None:
@@ -104,6 +114,4 @@ def test_loki_down_gives_an_empty_result_with_a_note() -> None:
 
     for result in bundle["queries"]:
         assert result["lines"] == []
-        assert result["showing"] == 0
-        assert result["total"] == 0
         assert result["note"].startswith("query failed")
