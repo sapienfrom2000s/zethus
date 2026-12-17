@@ -43,6 +43,10 @@ descriptions in this repo.
    A plain `for` loop beats a one-line shortcut. An `if` block beats a
    nested one-liner. One extra line is fine. Use a short or advanced form
    only when it is easier to read than the plain form.
+6. **Do not get stuck on one approach.** The first way that comes to mind
+   is not always the best way. Before you write the code, take a moment
+   and ask: is there a better approach? If there is, tell the user about
+   it before you start. Then do what the user decides.
 
 ## Repo
 

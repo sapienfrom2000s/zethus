@@ -1,14 +1,17 @@
+import asyncio
 import json
 import logging
 import secrets
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 from zethus.alertmanager.alerts import InvalidPayload
 from zethus.alertmanager.handler import handler as alertmanager_handler
-from zethus.db import Jobs
+from zethus.analysis import analyze
+from zethus.db import RUNNING, Jobs
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +31,7 @@ class WebhookHandler:
     jobs: Jobs
     webhook_token: str | None = field(default=None, repr=False)
     dedup_window: timedelta = timedelta(minutes=DEFAULT_DEDUP_MINUTES)
+    data_dir: Path = Path("data")
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -52,6 +56,28 @@ class WebhookHandler:
             await _send_json(send, 400, {"error": str(e)})
             return
         await _send_json(send, status, response)
+        self._start_pending_jobs()
+
+    def _start_pending_jobs(self) -> None:
+        for job_id in self.jobs.pending_ids():
+            self.jobs.set_status(job_id, RUNNING)
+            asyncio.create_task(self._run_job(job_id))
+
+    async def _run_job(self, job_id: int) -> None:
+        alert = self.jobs.get_alert(job_id)
+        log.info("job %d started: %s", job_id, alert.get("service"))
+        try:
+            result = await analyze(alert, self.data_dir)
+        except Exception as error:
+            log.exception("job %d failed", job_id)
+            self.jobs.mark_failed(job_id, f"{type(error).__name__}: {error}")
+            return
+        if result["reply"] is None:
+            log.error("job %d failed: %s", job_id, result["error"])
+            self.jobs.mark_failed(job_id, result["error"], result["prompt"])
+            return
+        self.jobs.save_result(job_id, result["prompt"], json.dumps(result["reply"]))
+        log.info("job %d done", job_id)
 
     def _authorized(self, scope: Scope) -> bool:
         if self.webhook_token is None:
