@@ -20,3 +20,12 @@ typecheck:
 
 eval:
     @echo "eval set not ready yet: needs 10-20 incident fixtures (see docs/testing.md)"; exit 1
+
+loki-start:
+    docker compose up -d
+
+loki-stop:
+    docker compose down
+
+seed-logs:
+    uv run python local/push_sample_logs.py

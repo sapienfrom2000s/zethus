@@ -1,0 +1,109 @@
+import json
+import threading
+from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+
+from zethus.queries import MAX_LINES, query_logs
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
+
+
+class FakeLoki(ThreadingHTTPServer):
+    """A small stand-in for Loki. It answers every query with `line_count` lines."""
+
+    line_count = 3
+
+    def __init__(self) -> None:
+        super().__init__(("127.0.0.1", 0), FakeLokiHandler)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.server_port}"
+
+
+class FakeLokiHandler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        assert parsed.path == "/loki/api/v1/query_range"
+        query = parse_qs(parsed.query)["query"][0]
+
+        first_ns = int(NOW.timestamp()) * 1_000_000_000 - 60 * 1_000_000_000
+        values = []
+        for i in range(self.server.line_count):
+            values.append([str(first_ns + i * 1_000_000_000), f"line {i} for {query}"])
+        body = {"data": {"result": [{"stream": {"service": "web-bff"}, "values": values}]}}
+        raw = json.dumps(body).encode()
+
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+
+@pytest.fixture
+def loki() -> FakeLoki:
+    server = FakeLoki()
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+def test_runs_every_fixed_query_of_the_service(loki: FakeLoki) -> None:
+    bundle = query_logs("web-bff", DATA_DIR, NOW, loki.url)
+
+    assert bundle["service"] == "web-bff"
+    names = [result["name"] for result in bundle["queries"]]
+    assert names == ["errors", "slow_requests"]
+    for result in bundle["queries"]:
+        assert result["query"].startswith("{service=\"web-bff\"}")
+        assert len(result["lines"]) == 3
+        assert result["showing"] == 3
+        assert result["total"] == 3
+        assert result["note"] == ""
+
+
+def test_line_shape(loki: FakeLoki) -> None:
+    bundle = query_logs("web-bff", DATA_DIR, NOW, loki.url)
+
+    line = bundle["queries"][0]["lines"][0]
+    assert set(line) == {"time", "line"}
+    assert line["line"] == 'line 0 for {service="web-bff"} | logfmt | level = "error"'
+
+
+def test_more_than_50_lines_are_cut(loki: FakeLoki) -> None:
+    loki.line_count = 60
+
+    result = query_logs("web-bff", DATA_DIR, NOW, loki.url)["queries"][0]
+
+    assert len(result["lines"]) == MAX_LINES
+    assert result["showing"] == 50
+    assert result["total"] == 60
+    assert result["note"] == "showing 50 of 60 lines"
+
+
+def test_service_with_no_queries_returns_an_empty_list(loki: FakeLoki) -> None:
+    bundle = query_logs("web-frontend", DATA_DIR, NOW, loki.url)
+
+    assert bundle["queries"] == []
+
+
+def test_loki_down_gives_an_empty_result_with_a_note() -> None:
+    # Port 9 gives no answer, so this stands for a Loki that is down.
+    bundle = query_logs("web-bff", DATA_DIR, NOW, "http://127.0.0.1:9")
+
+    for result in bundle["queries"]:
+        assert result["lines"] == []
+        assert result["showing"] == 0
+        assert result["total"] == 0
+        assert result["note"].startswith("query failed")

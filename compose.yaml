@@ -1,0 +1,9 @@
+# Local Loki for development. Start with: docker compose up -d
+services:
+  loki:
+    image: grafana/loki:3.5.0
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./local/loki-config.yaml:/etc/loki/local-config.yaml:ro
