@@ -1,0 +1,9 @@
+{
+  "what_it_does": "Takes all requests from the pages and reads and writes the shop data.",
+  "notes": [
+    "All the data is in postgres. redis holds only fast copies of what is read most often.",
+    "A slow page usually means a slow call to postgres or redis. Check which one was slow at the time of the alert.",
+    "After redis restarts, postgres gets many more requests for about 15 minutes. Pages are slower in that time.",
+    "A high error rate when postgres and redis are healthy usually means a bad deploy of this service."
+  ]
+}

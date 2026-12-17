@@ -19,3 +19,10 @@ def test_every_dependency_exists():
     for node in nodes:
         for name in node.get("depends_on", []):
             assert name in ids, f"{node['id']} depends on {name}, but that node does not exist"
+
+
+def test_every_node_has_a_context_file():
+    for node in load_graph()["nodes"]:
+        path = GRAPH.parent / "context" / f"{node['id']}.json"
+        assert path.exists(), f"{node['id']} has no context file"
+        json.loads(path.read_text())
