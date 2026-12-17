@@ -18,7 +18,9 @@ class ContextBundle(TypedDict):
 
 def fetch_context(service_id: str, data_dir: Path) -> ContextBundle:
     graph = json.loads((data_dir / "graph.json").read_text())
-    nodes = {node["id"]: node for node in graph["nodes"]}
+    nodes = {}
+    for node in graph["nodes"]:
+        nodes[node["id"]] = node
 
     service = nodes.get(service_id)
     if service is None or service["kind"] != "service":
