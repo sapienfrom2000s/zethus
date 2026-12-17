@@ -1,11 +1,9 @@
-import json
 import os
-import urllib.error
-import urllib.parse
-import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TypedDict
+
+import httpx
 
 from zethus.context import fetch_context
 
@@ -30,19 +28,18 @@ class LogsBundle(TypedDict):
     queries: list[QueryResult]
 
 
-def _ask_loki(url: str, query: str, now: datetime) -> list[LogLine]:
-    params = urllib.parse.urlencode(
-        {
-            "query": query,
-            "start": int((now - LOOKBACK).timestamp()) * 1_000_000_000,
-            "end": int(now.timestamp()) * 1_000_000_000,
-            "limit": MAX_LINES,
-            "direction": "backward",
-        }
-    )
-    request = urllib.request.Request(f"{url}/loki/api/v1/query_range?{params}")
-    with urllib.request.urlopen(request, timeout=10) as response:
-        body = json.loads(response.read())
+async def _ask_loki(url: str, query: str, now: datetime) -> list[LogLine]:
+    params: dict[str, str | int] = {
+        "query": query,
+        "start": int((now - LOOKBACK).timestamp()) * 1_000_000_000,
+        "end": int(now.timestamp()) * 1_000_000_000,
+        "limit": MAX_LINES,
+        "direction": "backward",
+    }
+    async with httpx.AsyncClient(timeout=10) as client:
+        response = await client.get(f"{url}/loki/api/v1/query_range", params=params)
+        response.raise_for_status()
+        body = response.json()
 
     lines: list[LogLine] = []
     for stream in body["data"]["result"]:
@@ -52,10 +49,10 @@ def _ask_loki(url: str, query: str, now: datetime) -> list[LogLine]:
     return lines
 
 
-def _run_query(url: str, name: str, query: str, now: datetime) -> QueryResult:
+async def _run_query(url: str, name: str, query: str, now: datetime) -> QueryResult:
     try:
-        lines = _ask_loki(url, query, now)
-    except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as error:
+        lines = await _ask_loki(url, query, now)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
         return {
             "name": name,
             "query": query,
@@ -69,7 +66,7 @@ def _run_query(url: str, name: str, query: str, now: datetime) -> QueryResult:
     return {"name": name, "query": query, "lines": lines, "note": note}
 
 
-def query_logs(
+async def query_logs(
     service_id: str,
     data_dir: Path,
     now: datetime | None = None,
@@ -81,5 +78,5 @@ def query_logs(
     context = fetch_context(service_id, data_dir)
     selector = '{service="' + context["service"] + '"}'
     query = selector + ' |~ "log=(error|warn)"'
-    results: list[QueryResult] = [_run_query(url, "errors_and_warnings", query, now)]
+    results: list[QueryResult] = [await _run_query(url, "errors_and_warnings", query, now)]
     return {"service": context["service"], "queries": results}

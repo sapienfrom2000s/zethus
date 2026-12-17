@@ -1,3 +1,4 @@
+import asyncio
 import json
 import threading
 from datetime import UTC, datetime
@@ -62,7 +63,7 @@ def loki() -> FakeLoki:
 
 
 def test_asks_for_log_error_or_log_warn_lines_of_the_service(loki: FakeLoki) -> None:
-    bundle = query_logs("web-bff", DATA_DIR, NOW, loki.url)
+    bundle = asyncio.run(query_logs("web-bff", DATA_DIR, NOW, loki.url))
 
     assert bundle["service"] == "web-bff"
     assert len(bundle["queries"]) == 1
@@ -74,7 +75,7 @@ def test_asks_for_log_error_or_log_warn_lines_of_the_service(loki: FakeLoki) -> 
 
 
 def test_line_shape(loki: FakeLoki) -> None:
-    bundle = query_logs("web-bff", DATA_DIR, NOW, loki.url)
+    bundle = asyncio.run(query_logs("web-bff", DATA_DIR, NOW, loki.url))
 
     line = bundle["queries"][0]["lines"][0]
     assert set(line) == {"time", "line"}
@@ -82,7 +83,7 @@ def test_line_shape(loki: FakeLoki) -> None:
 
 
 def test_uses_the_service_name_in_the_query(loki: FakeLoki) -> None:
-    bundle = query_logs("web-frontend", DATA_DIR, NOW, loki.url)
+    bundle = asyncio.run(query_logs("web-frontend", DATA_DIR, NOW, loki.url))
 
     assert bundle["service"] == "web-frontend"
     assert bundle["queries"][0]["query"] == '{service="web-frontend"} |~ "log=(error|warn)"'
@@ -91,7 +92,7 @@ def test_uses_the_service_name_in_the_query(loki: FakeLoki) -> None:
 def test_asks_loki_for_50_lines_only(loki: FakeLoki) -> None:
     loki.line_count = 500
 
-    result = query_logs("web-bff", DATA_DIR, NOW, loki.url)["queries"][0]
+    result = asyncio.run(query_logs("web-bff", DATA_DIR, NOW, loki.url))["queries"][0]
 
     assert loki.last_limit == "50"
     assert len(result["lines"]) == 50
@@ -101,18 +102,18 @@ def test_asks_loki_for_50_lines_only(loki: FakeLoki) -> None:
 def test_exactly_50_lines_gives_the_same_note(loki: FakeLoki) -> None:
     loki.line_count = 50
 
-    result = query_logs("web-bff", DATA_DIR, NOW, loki.url)["queries"][0]
+    result = asyncio.run(query_logs("web-bff", DATA_DIR, NOW, loki.url))["queries"][0]
 
     assert result["note"] == "showing the newest 50 lines, there may be more"
 
 
 def test_unknown_service_is_rejected(loki: FakeLoki) -> None:
     with pytest.raises(ValueError, match="unknown service"):
-        query_logs("no-such-service", DATA_DIR, NOW, loki.url)
+        asyncio.run(query_logs("no-such-service", DATA_DIR, NOW, loki.url))
 
 
 def test_loki_down_gives_an_empty_result_with_a_note() -> None:
-    bundle = query_logs("web-bff", DATA_DIR, NOW, "http://127.0.0.1:9")
+    bundle = asyncio.run(query_logs("web-bff", DATA_DIR, NOW, "http://127.0.0.1:9"))
 
     for result in bundle["queries"]:
         assert result["lines"] == []

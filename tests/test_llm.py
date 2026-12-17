@@ -1,3 +1,4 @@
+import asyncio
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -78,7 +79,8 @@ def test_sends_the_prompt_with_the_key_and_the_model(
     server = start([json.dumps(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url + "/")
     try:
-        result = ask_llm(ALERT, {"service": "web-bff", "notes": ["note one"]}, {"queries": []})
+        context = {"service": "web-bff", "notes": ["note one"]}
+        result = asyncio.run(ask_llm(ALERT, context, {"queries": []}))
     finally:
         stop(server)
 
@@ -97,7 +99,7 @@ def test_missing_setting_gives_an_error_and_no_call(
 ) -> None:
     monkeypatch.delenv("LLM_API_KEY")
 
-    result = ask_llm(ALERT, {}, {})
+    result = asyncio.run(ask_llm(ALERT, {}, {}))
 
     assert result["reply"] is None
     assert result["error"] == "LLM call failed: LLM_API_KEY is not set"
@@ -108,7 +110,7 @@ def test_bad_answer_is_tried_again(llm_env: None, monkeypatch: pytest.MonkeyPatc
     server = start(["I am not JSON", json.dumps(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = ask_llm(ALERT, {}, {})
+        result = asyncio.run(ask_llm(ALERT, {}, {}))
     finally:
         stop(server)
 
@@ -120,7 +122,7 @@ def test_two_bad_answers_fail_the_job(llm_env: None, monkeypatch: pytest.MonkeyP
     server = start(["not json", "not json either"])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = ask_llm(ALERT, {}, {})
+        result = asyncio.run(ask_llm(ALERT, {}, {}))
     finally:
         stop(server)
 
@@ -132,7 +134,7 @@ def test_two_bad_answers_fail_the_job(llm_env: None, monkeypatch: pytest.MonkeyP
 def test_unreachable_llm_fails_the_job(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:9")
 
-    result = ask_llm(ALERT, {}, {})
+    result = asyncio.run(ask_llm(ALERT, {}, {}))
 
     assert result["reply"] is None
     assert result["error"].startswith("LLM call failed")

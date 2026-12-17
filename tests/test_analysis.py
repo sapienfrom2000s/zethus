@@ -1,3 +1,4 @@
+import asyncio
 import json
 import threading
 from datetime import UTC, datetime
@@ -35,7 +36,7 @@ def test_analyze_sends_context_and_logs_to_the_llm(
     server = start([json.dumps(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = analyze(ALERT, DATA_DIR, NOW)
+        result = asyncio.run(analyze(ALERT, DATA_DIR, NOW))
     finally:
         stop(server)
 
@@ -46,4 +47,4 @@ def test_analyze_sends_context_and_logs_to_the_llm(
 
 def test_unknown_service_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ValueError, match="unknown service"):
-        analyze({"service": "no-such-service"}, DATA_DIR, NOW)
+        asyncio.run(analyze({"service": "no-such-service"}, DATA_DIR, NOW))

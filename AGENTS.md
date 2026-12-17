@@ -43,6 +43,11 @@ descriptions in this repo.
    A plain `for` loop beats a one-line shortcut. An `if` block beats a
    nested one-liner. One extra line is fine. Use a short or advanced form
    only when it is easier to read than the plain form.
+6. **Ask before you pick an approach.** A problem often has more than one
+   way to be solved: with or without a new dependency, with one library or
+   another, with a helper thread or `async`. When one way has a real gain
+   over the other, do not pick alone. Show the user both ways, say what
+   each costs, and wait for the answer.
 
 ## Repo
 

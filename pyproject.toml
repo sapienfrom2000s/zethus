@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "AI-native SRE agent. MVP: one webhook in, one Slack post out."
 requires-python = ">=3.11"
 dependencies = [
+    "httpx>=0.29.0",
     "uvicorn>=0.55.0",
 ]
 

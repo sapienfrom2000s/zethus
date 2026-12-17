@@ -67,7 +67,7 @@ class WebhookHandler:
         alert = self.jobs.get_alert(job_id)
         log.info("job %d started: %s", job_id, alert.get("service"))
         try:
-            result = await asyncio.to_thread(analyze, alert, self.data_dir)
+            result = await analyze(alert, self.data_dir)
         except Exception as error:
             log.exception("job %d failed", job_id)
             self.jobs.mark_failed(job_id, f"{type(error).__name__}: {error}")

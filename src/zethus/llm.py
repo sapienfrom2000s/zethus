@@ -1,7 +1,8 @@
 import json
 import os
-import urllib.request
 from typing import TypedDict
+
+import httpx
 
 INSTRUCTIONS = """You help the on-call engineer of a web service.
 You get an alert, notes about the service, and recent log lines.
@@ -39,25 +40,22 @@ def _setting(name: str) -> str:
     return value
 
 
-def call_llm(prompt: str) -> str:
+async def call_llm(prompt: str) -> str:
     base_url = _setting("LLM_BASE_URL")
     api_key = _setting("LLM_API_KEY")
     model = _setting("LLM_MODEL")
 
-    body = json.dumps(
-        {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0,
-        }
-    ).encode()
-    request = urllib.request.Request(
-        base_url.rstrip("/") + "/chat/completions",
-        data=body,
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-    )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        answer = json.loads(response.read())
+    body = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0,
+    }
+    headers = {"Authorization": f"Bearer {api_key}"}
+    async with httpx.AsyncClient(timeout=120) as client:
+        url = base_url.rstrip("/") + "/chat/completions"
+        response = await client.post(url, json=body, headers=headers)
+        response.raise_for_status()
+        answer = response.json()
     content = answer["choices"][0]["message"]["content"]
     if not isinstance(content, str):
         raise ValueError("the LLM answer has no text")
@@ -88,7 +86,7 @@ def check_reply(text: str) -> dict[str, object] | None:
     return reply
 
 
-def ask_llm(
+async def ask_llm(
     alert: dict[str, str], context: object, logs: object
 ) -> LLMResult:
     prompt = build_prompt(alert, context, logs)
@@ -96,8 +94,8 @@ def ask_llm(
     error = ""
     for _ in range(MAX_ATTEMPTS):
         try:
-            text = call_llm(prompt)
-        except (OSError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as e:
+            text = await call_llm(prompt)
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as e:
             error = f"LLM call failed: {e}"
             continue
         responses.append(text)
