@@ -14,7 +14,8 @@ NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 
 
 class FakeLoki(ThreadingHTTPServer):
-    """A small stand-in for Loki. It answers every query with up to `line_count` lines, and respects the limit."""
+    """A small stand-in for Loki. It answers every query with up to `line_count`
+    lines, and never more than the limit asked for."""
 
     line_count = 3
     # The "limit" value of the last request, so a test can check it.

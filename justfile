@@ -21,11 +21,10 @@ typecheck:
 eval:
     @echo "eval set not ready yet: needs 10-20 incident fixtures (see docs/testing.md)"; exit 1
 
-loki-start:
+# Starts local Loki, then keeps adding sample log lines. Runs until Ctrl+C.
+stream-logs:
     docker compose up -d
+    uv run python local/stream_sample_logs.py
 
 loki-stop:
     docker compose down
-
-seed-logs:
-    uv run python local/push_sample_logs.py
