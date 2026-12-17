@@ -80,7 +80,6 @@ def query_logs(
 
     context = fetch_context(service_id, data_dir)
     selector = '{service="' + context["service"] + '"}'
-    results: list[QueryResult] = []
-    results.append(_run_query(url, "errors", selector + ' |~ "error"', now))
-    results.append(_run_query(url, "warnings", selector + ' |~ "warn"', now))
+    query = selector + ' |~ "log=(error|warn)"'
+    results: list[QueryResult] = [_run_query(url, "errors_and_warnings", query, now)]
     return {"service": context["service"], "queries": results}
