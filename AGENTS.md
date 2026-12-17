@@ -38,6 +38,11 @@ descriptions in this repo.
    or change the thing. Add a code comment or a docstring only where the
    code is hard to read. Never repeat what the code already says, and
    never describe what may be built later.
+5. **Simple over clever.** Always pick the simple way, not the clever
+   way, in every part of the code: loops, conditions, expressions, names.
+   A plain `for` loop beats a one-line shortcut. An `if` block beats a
+   nested one-liner. One extra line is fine. Use a short or advanced form
+   only when it is easier to read than the plain form.
 
 ## Repo
 
