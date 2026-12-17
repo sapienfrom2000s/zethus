@@ -34,7 +34,7 @@ def main() -> None:
         "context fetch: built",
         "log queries: built (Loki only)",
         "LLM call: built",
-        "Slack post: not built",
+        "reply in the server log: built",
     ]
     print(f"zethus {__version__}: pipeline status")
     for step in steps:

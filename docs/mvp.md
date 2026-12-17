@@ -6,9 +6,9 @@ Small on purpose. One trigger, one environment, read-only agent.
 
 - **One trigger:** a PagerDuty or Alertmanager webhook, for one environment.
 - **Read-only:** the agent cannot change anything. Its only output is one
-  Slack post.
-- **Result:** one Slack thread per alert — summary, top hypothesis with
-  proof links, confidence, and a suggested next step for the on-call
+  reply in the server log.
+- **Result:** one reply per alert in the server log — summary, top hypothesis with
+  evidence, confidence, and a suggested next step for the on-call
   person.
 
 Not in the MVP: sub-agents, orchestrator, vector search, Neo4j, UI,
@@ -36,9 +36,9 @@ shows known noise, the output says so and stops).
    parallel, with capped output.
 5. **The LLM call** — one call (max two) with everything above. Returns the
    fixed JSON: hypothesis, evidence, confidence, next_step.
-6. **Slack post.**
+6. **Reply in the server log.**
 7. **Job table** — store every job (input alert, every tool output, the LLM's
-   prompt and reply, the Slack message) as one row. This table also doubles
+   prompt and reply) as one row. This table also doubles
    as the queue: a pending row is work waiting to run. Your debug view for now is a
    SQL query or a JSON dump — no UI.
 
@@ -55,3 +55,5 @@ shows known noise, the output says so and stops).
   Python.
 - [0002-receiver-worker-split.md](decisions/0002-receiver-worker-split.md):
   the receiver and the investigation run in one process.
+- [0006-reply-to-server-log.md](decisions/0006-reply-to-server-log.md):
+  the reply goes to the server log, not to Slack, for now.

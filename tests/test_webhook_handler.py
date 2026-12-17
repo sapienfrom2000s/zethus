@@ -12,7 +12,7 @@ from test_llm import GOOD_REPLY, start, stop
 from test_queries import FakeLoki
 from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.db import open_db
-from zethus.webhook_handler import WebhookHandler
+from zethus.webhook_handler import WebhookHandler, reply_text
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
@@ -217,6 +217,27 @@ def test_webhook_starts_the_analysis_and_stores_the_reply(
     assert row["status"] == "done"
     assert json.loads(row["reply"]) == GOOD_REPLY
     assert "web-bff" in row["prompt"]
+
+
+def test_reply_text_quotes_the_evidence() -> None:
+    alert = {
+        "service": "web-bff",
+        "alert_name": "HighErrorRate",
+        "severity": "critical",
+        "description": "error rate is above 5%",
+    }
+
+    text = reply_text(alert, GOOD_REPLY)
+
+    assert text.splitlines() == [
+        "web-bff / HighErrorRate (critical)",
+        "error rate is above 5%",
+        "Hypothesis: Postgres is slow.",
+        "Evidence:",
+        '  > log=error msg="database query timeout" db=postgres',
+        "Confidence: 80 / 100",
+        "Next step: Check the last deploy of web-bff.",
+    ]
 
 
 def test_bad_llm_answer_marks_the_job_failed(

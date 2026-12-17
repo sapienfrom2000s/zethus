@@ -17,7 +17,7 @@ decides.
   changes and dependencies, gathered in parallel.
 - Output schema: the LLM's JSON must match the fixed schema (hypothesis,
   evidence, confidence, next_step). Invalid output → one retry → the job
-  fails loudly. Never a free-form Slack post.
+  fails loudly. Never free-form text.
 
 ## Evals
 
