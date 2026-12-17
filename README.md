@@ -16,6 +16,10 @@ just setup   # same as `uv sync`
 just test
 ```
 
+## Flow (v0.1)
+
+![Flow of one run in v0.1](docs/images/flow-v0.1.png)
+
 ## Start the server
 
 ```bash
