@@ -27,7 +27,17 @@ line-length = 100
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = [
+    "E", "F", "I", "UP", "B",
+    "C90",       # function too complex
+    "ERA",       # commented-out code
+    "PLR0912",   # too many branches in one function
+    "PLR0913",   # too many arguments
+    "PLR0915",   # too many statements in one function
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.mypy]
 strict = true
