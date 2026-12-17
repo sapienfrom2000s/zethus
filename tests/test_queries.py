@@ -65,14 +65,14 @@ def loki() -> FakeLoki:
     server.server_close()
 
 
-def test_runs_every_fixed_query_of_the_service(loki: FakeLoki) -> None:
+def test_asks_for_errors_and_warn_lines_of_the_service(loki: FakeLoki) -> None:
     bundle = query_logs("web-bff", DATA_DIR, NOW, loki.url)
 
     assert bundle["service"] == "web-bff"
-    names = [result["name"] for result in bundle["queries"]]
-    assert names == ["errors", "slow_requests"]
+    assert [result["name"] for result in bundle["queries"]] == ["errors", "slow_requests"]
+    assert bundle["queries"][0]["query"] == '{service="web-bff"} | logfmt | level = "error"'
+    assert bundle["queries"][1]["query"] == '{service="web-bff"} | logfmt | level = "warn"'
     for result in bundle["queries"]:
-        assert result["query"].startswith("{service=\"web-bff\"}")
         assert len(result["lines"]) == 3
         assert result["note"] == ""
 
@@ -82,7 +82,14 @@ def test_line_shape(loki: FakeLoki) -> None:
 
     line = bundle["queries"][0]["lines"][0]
     assert set(line) == {"time", "line"}
-    assert line["line"] == 'line 0 for {service="web-bff"} | logfmt | level = "error"'
+    assert line["line"].startswith("line 0 for ")
+
+
+def test_every_service_gets_the_same_two_queries(loki: FakeLoki) -> None:
+    bundle = query_logs("web-frontend", DATA_DIR, NOW, loki.url)
+
+    assert bundle["service"] == "web-frontend"
+    assert bundle["queries"][0]["query"] == '{service="web-frontend"} | logfmt | level = "error"'
 
 
 def test_asks_loki_for_50_lines_only(loki: FakeLoki) -> None:
@@ -103,10 +110,9 @@ def test_exactly_50_lines_gives_the_same_note(loki: FakeLoki) -> None:
     assert result["note"] == "showing the newest 50 lines, there may be more"
 
 
-def test_service_with_no_queries_returns_an_empty_list(loki: FakeLoki) -> None:
-    bundle = query_logs("web-frontend", DATA_DIR, NOW, loki.url)
-
-    assert bundle["queries"] == []
+def test_unknown_service_is_rejected(loki: FakeLoki) -> None:
+    with pytest.raises(ValueError, match="unknown service"):
+        query_logs("no-such-service", DATA_DIR, NOW, loki.url)
 
 
 def test_loki_down_gives_an_empty_result_with_a_note() -> None:

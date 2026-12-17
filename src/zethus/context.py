@@ -14,7 +14,6 @@ class ContextBundle(TypedDict):
     what_it_does: str
     notes: list[str]
     depends_on: list[Dependency]
-    log_queries: list[dict[str, str]]
 
 
 def fetch_context(service_id: str, data_dir: Path) -> ContextBundle:
@@ -40,5 +39,4 @@ def fetch_context(service_id: str, data_dir: Path) -> ContextBundle:
         "what_it_does": context["what_it_does"],
         "notes": context["notes"],
         "depends_on": dependencies,
-        "log_queries": context.get("log_queries", []),
     }

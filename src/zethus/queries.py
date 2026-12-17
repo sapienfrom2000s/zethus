@@ -75,12 +75,14 @@ def query_logs(
     now: datetime | None = None,
     loki_url: str | None = None,
 ) -> LogsBundle:
-    """Run the fixed log queries of one service on Loki and return small results."""
+    """Ask Loki for the newest error and warn lines of one service."""
     now = now or datetime.now(UTC)
     url = loki_url or os.environ.get("LOKI_URL", "http://localhost:3100")
 
     context = fetch_context(service_id, data_dir)
-    results = []
-    for entry in context["log_queries"]:
-        results.append(_run_query(url, entry["name"], entry["query"], now))
-    return {"service": service_id, "queries": results}
+    # service and level must match exactly. All other fields are free.
+    selector = '{service="' + context["service"] + '"}'
+    results: list[QueryResult] = []
+    results.append(_run_query(url, "errors", selector + ' | logfmt | level = "error"', now))
+    results.append(_run_query(url, "slow_requests", selector + ' | logfmt | level = "warn"', now))
+    return {"service": context["service"], "queries": results}
