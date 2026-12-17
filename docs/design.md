@@ -1,12 +1,12 @@
 # Zethus — Design (overview)
 
 Zethus is an SRE agent. When an alert fires, it reads your systems, finds the
-likely cause, and posts one clear message to Slack.
+likely cause, and writes one clear reply to the server log.
 
 **The core idea: permissions are few, and granted slowly.**
 
-It starts small: it can only read, and it only talks (one Slack post per
-alert). Every bigger permission — suggesting fixes, restarting pods, rolling
+It starts small: it can only read, and it only talks (one reply in the server
+log per alert). Every bigger permission — suggesting fixes, restarting pods, rolling
 back deploys — is granted one at a time, by a human reading the eval scores
 on recorded past incidents. Never "we trust it now because time passed."
 

@@ -18,6 +18,22 @@ log = logging.getLogger(__name__)
 WEBHOOK_PATH = "/webhook/alertmanager"
 DEFAULT_DEDUP_MINUTES = 15
 
+def reply_text(alert: dict[str, str], reply: dict[str, object]) -> str:
+    lines = [
+        f"{alert.get('service')} / {alert.get('alert_name')} ({alert.get('severity')})",
+        str(alert.get("description", "")),
+        f"Hypothesis: {reply['hypothesis']}",
+        "Evidence:",
+    ]
+    evidence = reply["evidence"]
+    if isinstance(evidence, list):
+        for item in evidence:
+            lines.append(f"  > {item}")
+    lines.append(f"Confidence: {reply['confidence']} / 100")
+    lines.append(f"Next step: {reply['next_step']}")
+    return "\n".join(lines)
+
+
 # ASGI, the interface uvicorn calls: `scope` describes the request, `receive`
 # gives the request body in pieces, `send` takes the response.
 Scope = dict[str, Any]
@@ -77,7 +93,7 @@ class WebhookHandler:
             self.jobs.mark_failed(job_id, result["error"], result["prompt"])
             return
         self.jobs.save_result(job_id, result["prompt"], json.dumps(result["reply"]))
-        log.info("job %d done", job_id)
+        log.info("job %d done\n%s", job_id, reply_text(alert, result["reply"]))
 
     def _authorized(self, scope: Scope) -> bool:
         if self.webhook_token is None:

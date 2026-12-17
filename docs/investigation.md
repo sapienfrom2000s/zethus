@@ -45,7 +45,7 @@ The LLM returns the fixed JSON shape:
 }
 ```
 
-Posted to Slack as one thread.
+Written to the server log as one block.
 
 One extra job done inside the same call: if the data clearly shows known
 noise (a flaky alert that always fires), the output says so and stops,
