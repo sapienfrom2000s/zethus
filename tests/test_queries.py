@@ -65,13 +65,13 @@ def loki() -> FakeLoki:
     server.server_close()
 
 
-def test_asks_for_errors_and_warn_lines_of_the_service(loki: FakeLoki) -> None:
+def test_asks_for_error_and_warn_lines_of_the_service(loki: FakeLoki) -> None:
     bundle = query_logs("web-bff", DATA_DIR, NOW, loki.url)
 
     assert bundle["service"] == "web-bff"
-    assert [result["name"] for result in bundle["queries"]] == ["errors", "slow_requests"]
-    assert bundle["queries"][0]["query"] == '{service="web-bff"} | logfmt | level = "error"'
-    assert bundle["queries"][1]["query"] == '{service="web-bff"} | logfmt | level = "warn"'
+    assert [result["name"] for result in bundle["queries"]] == ["errors", "warnings"]
+    assert bundle["queries"][0]["query"] == '{service="web-bff"} |~ "error"'
+    assert bundle["queries"][1]["query"] == '{service="web-bff"} |~ "warn"'
     for result in bundle["queries"]:
         assert len(result["lines"]) == 3
         assert result["note"] == ""
@@ -89,7 +89,7 @@ def test_every_service_gets_the_same_two_queries(loki: FakeLoki) -> None:
     bundle = query_logs("web-frontend", DATA_DIR, NOW, loki.url)
 
     assert bundle["service"] == "web-frontend"
-    assert bundle["queries"][0]["query"] == '{service="web-frontend"} | logfmt | level = "error"'
+    assert bundle["queries"][0]["query"] == '{service="web-frontend"} |~ "error"'
 
 
 def test_asks_loki_for_50_lines_only(loki: FakeLoki) -> None:

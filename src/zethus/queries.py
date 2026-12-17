@@ -80,9 +80,10 @@ def query_logs(
     url = loki_url or os.environ.get("LOKI_URL", "http://localhost:3100")
 
     context = fetch_context(service_id, data_dir)
-    # service and level must match exactly. All other fields are free.
+    # Only two things are checked: the service name and the word "error" or "warn"
+    # somewhere in the line. Nothing else about the line format matters.
     selector = '{service="' + context["service"] + '"}'
     results: list[QueryResult] = []
-    results.append(_run_query(url, "errors", selector + ' | logfmt | level = "error"', now))
-    results.append(_run_query(url, "slow_requests", selector + ' | logfmt | level = "warn"', now))
+    results.append(_run_query(url, "errors", selector + ' |~ "error"', now))
+    results.append(_run_query(url, "warnings", selector + ' |~ "warn"', now))
     return {"service": context["service"], "queries": results}
