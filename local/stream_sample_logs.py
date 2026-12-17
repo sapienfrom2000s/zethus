@@ -1,9 +1,3 @@
-"""Keep adding sample log lines to local Loki until stopped with Ctrl+C.
-
-Start it with `just stream-logs`. It reads local/sample_logs/web-bff.log, so a
-change to that file is picked up on the next loop.
-"""
-
 import json
 import sys
 import time

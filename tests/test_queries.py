@@ -14,11 +14,7 @@ NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 
 
 class FakeLoki(ThreadingHTTPServer):
-    """A small stand-in for Loki. It answers every query with up to `line_count`
-    lines, and never more than the limit asked for."""
-
     line_count = 3
-    # The "limit" value of the last request, so a test can check it.
     last_limit = ""
 
     def __init__(self) -> None:
@@ -116,7 +112,6 @@ def test_unknown_service_is_rejected(loki: FakeLoki) -> None:
 
 
 def test_loki_down_gives_an_empty_result_with_a_note() -> None:
-    # Port 9 gives no answer, so this stands for a Loki that is down.
     bundle = query_logs("web-bff", DATA_DIR, NOW, "http://127.0.0.1:9")
 
     for result in bundle["queries"]:

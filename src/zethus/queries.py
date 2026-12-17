@@ -75,13 +75,10 @@ def query_logs(
     now: datetime | None = None,
     loki_url: str | None = None,
 ) -> LogsBundle:
-    """Ask Loki for the newest error and warn lines of one service."""
     now = now or datetime.now(UTC)
     url = loki_url or os.environ.get("LOKI_URL", "http://localhost:3100")
 
     context = fetch_context(service_id, data_dir)
-    # Only two things are checked: the service name and the word "error" or "warn"
-    # somewhere in the line. Nothing else about the line format matters.
     selector = '{service="' + context["service"] + '"}'
     results: list[QueryResult] = []
     results.append(_run_query(url, "errors", selector + ' |~ "error"', now))
