@@ -1,13 +1,23 @@
 import asyncio
 import json
 import threading
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from zethus.llm import MAX_ATTEMPTS, ask_llm, build_prompt, call_llm, check_reply
-from zethus.tools import TOOLS
+from zethus.llm import (
+    LAST_TURN,
+    MAX_FAILURES,
+    MAX_TURNS,
+    LLMResult,
+    ask_llm,
+    build_prompt,
+    call_llm,
+    check_reply,
+)
 
 GOOD_REPLY = {
     "hypothesis": "Postgres is slow.",
@@ -15,6 +25,8 @@ GOOD_REPLY = {
     "confidence": 80,
     "next_step": "Check the last deploy of web-bff.",
 }
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 ALERT = {"service": "web-bff", "alert_name": "HighErrorRate", "severity": "critical"}
 
 
@@ -72,6 +84,21 @@ def stop(server: FakeLLM) -> None:
     server.server_close()
 
 
+def ask(context: object = None) -> LLMResult:
+    prompt = build_prompt(ALERT, context, {"queries": []})
+    return asyncio.run(ask_llm(prompt, DATA_DIR, NOW))
+
+
+def context_calls(*services: str) -> dict[str, Any]:
+    """An LLM message that asks for the context of each service."""
+    calls = []
+    for service in services:
+        arguments = json.dumps({"service": service})
+        function = {"name": "get_service_context", "arguments": arguments}
+        calls.append({"id": f"call_{service}", "type": "function", "function": function})
+    return {"role": "assistant", "content": None, "tool_calls": calls}
+
+
 @pytest.fixture
 def llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:1")
@@ -86,7 +113,7 @@ def test_sends_the_prompt_with_the_key_and_the_model(
     monkeypatch.setenv("LLM_BASE_URL", server.url + "/")
     try:
         context = {"service": "web-bff", "notes": ["note one"]}
-        result = asyncio.run(ask_llm(ALERT, context, {"queries": []}))
+        result = ask(context)
     finally:
         stop(server)
 
@@ -97,7 +124,7 @@ def test_sends_the_prompt_with_the_key_and_the_model(
     assert request["headers"]["x-opencode-session"]
     assert request["body"]["model"] == "test-model"
     assert request["body"]["messages"] == [{"role": "user", "content": result["prompt"]}]
-    assert "tools" not in request["body"]
+    assert result["stop_reason"] == "answered"
     assert "note one" in result["prompt"]
     assert "HighErrorRate" in result["prompt"]
 
@@ -105,19 +132,81 @@ def test_sends_the_prompt_with_the_key_and_the_model(
 def test_sends_the_tools_and_returns_the_tool_calls(
     llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    function = {"name": "query_logs", "arguments": '{"service": "postgres"}'}
-    tool_call = {"id": "call_1", "type": "function", "function": function}
-    server = start([{"content": None, "tool_calls": [tool_call]}])
+    server = start([context_calls("web-bff")])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        message = asyncio.run(call_llm("a prompt", TOOLS))
+        message = asyncio.run(call_llm([{"role": "user", "content": "a prompt"}], "auto"))
     finally:
         stop(server)
 
-    assert message == {"text": "", "tool_calls": [{"id": "call_1", **function}]}
+    assert message["text"] == ""
+    assert message["tool_calls"] == [
+        {
+            "id": "call_web-bff",
+            "name": "get_service_context",
+            "arguments": '{"service": "web-bff"}',
+        }
+    ]
     (request,) = server.requests
     sent = [tool["function"]["name"] for tool in request["body"]["tools"]]
     assert sent == ["get_service_context", "query_logs"]
+
+
+def test_tool_results_go_back_to_the_llm_and_then_it_answers(
+    llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asks = context_calls("web-frontend", "no-such-service")
+    server = start([asks, json.dumps(GOOD_REPLY)])
+    monkeypatch.setenv("LLM_BASE_URL", server.url)
+    try:
+        result = ask()
+    finally:
+        stop(server)
+
+    assert result["reply"] == GOOD_REPLY
+    assert result["stop_reason"] == "answered"
+    first, second = [request["body"] for request in server.requests]
+    assert first["tool_choice"] == "auto"
+    prompt, sent_back, good, bad = second["messages"]
+    assert prompt == {"role": "user", "content": result["prompt"]}
+    assert sent_back == asks
+    assert good["role"] == bad["role"] == "tool"
+    assert good["tool_call_id"] == "call_web-frontend"
+    assert json.loads(good["content"])["service"] == "web-frontend"
+    assert bad["tool_call_id"] == "call_no-such-service"
+    assert json.loads(bad["content"]) == {"error": "unknown service: no-such-service"}
+
+
+def test_loop_stops_at_the_turn_limit(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    server = start([context_calls("web-bff")] * (MAX_TURNS + 1))
+    monkeypatch.setenv("LLM_BASE_URL", server.url)
+    try:
+        result = ask()
+    finally:
+        stop(server)
+
+    assert len(server.requests) == MAX_TURNS
+    assert result["reply"] is None
+    assert result["stop_reason"] == "turn_limit"
+    assert result["error"] == f"no final answer in {MAX_TURNS} turns"
+
+
+def test_last_turn_asks_for_the_final_answer(
+    llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server = start([context_calls("web-bff")] * (MAX_TURNS - 1) + [json.dumps(GOOD_REPLY)])
+    monkeypatch.setenv("LLM_BASE_URL", server.url)
+    try:
+        result = ask()
+    finally:
+        stop(server)
+
+    assert result["reply"] == GOOD_REPLY
+    assert result["stop_reason"] == "answered"
+    choices = [request["body"]["tool_choice"] for request in server.requests]
+    assert choices == ["auto"] * (MAX_TURNS - 1) + ["none"]
+    last_message = server.requests[-1]["body"]["messages"][-1]
+    assert last_message == {"role": "user", "content": LAST_TURN}
 
 
 def test_answer_with_no_text_and_no_tool_call_is_an_error(
@@ -127,7 +216,7 @@ def test_answer_with_no_text_and_no_tool_call_is_an_error(
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
         with pytest.raises(ValueError, match="no text and no tool call"):
-            asyncio.run(call_llm("a prompt", TOOLS))
+            asyncio.run(call_llm([{"role": "user", "content": "a prompt"}], "auto"))
     finally:
         stop(server)
 
@@ -137,7 +226,7 @@ def test_missing_setting_gives_an_error_and_no_call(
 ) -> None:
     monkeypatch.delenv("LLM_API_KEY")
 
-    result = asyncio.run(ask_llm(ALERT, {}, {}))
+    result = ask()
 
     assert result["reply"] is None
     assert result["error"] == "LLM call failed: LLM_API_KEY is not set"
@@ -148,7 +237,7 @@ def test_bad_answer_is_tried_again(llm_env: None, monkeypatch: pytest.MonkeyPatc
     server = start(["I am not JSON", json.dumps(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = asyncio.run(ask_llm(ALERT, {}, {}))
+        result = ask()
     finally:
         stop(server)
 
@@ -160,19 +249,20 @@ def test_two_bad_answers_fail_the_job(llm_env: None, monkeypatch: pytest.MonkeyP
     server = start(["not json", "not json either"])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = asyncio.run(ask_llm(ALERT, {}, {}))
+        result = ask()
     finally:
         stop(server)
 
     assert result["reply"] is None
     assert result["error"] == "LLM answer does not have the fixed shape"
-    assert len(result["responses"]) == MAX_ATTEMPTS
+    assert result["stop_reason"] == "error"
+    assert len(result["responses"]) == MAX_FAILURES
 
 
 def test_unreachable_llm_fails_the_job(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:9")
 
-    result = asyncio.run(ask_llm(ALERT, {}, {}))
+    result = ask()
 
     assert result["reply"] is None
     assert result["error"].startswith("LLM call failed")
