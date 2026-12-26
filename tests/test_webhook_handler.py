@@ -8,10 +8,11 @@ from typing import Any
 
 import pytest
 
-from test_llm import GOOD_REPLY, start, stop
+from test_llm import GOOD_REPLY, start, stop, submit
 from test_queries import FakeLoki
 from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.db import open_db
+from zethus.llm import MAX_TURNS
 from zethus.webhook_handler import WebhookHandler, reply_text
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
@@ -190,7 +191,7 @@ def test_webhook_starts_the_analysis_and_stores_the_reply(
 ) -> None:
     loki = FakeLoki()
     threading.Thread(target=loki.serve_forever, daemon=True).start()
-    llm = start([json.dumps(GOOD_REPLY)])
+    llm = start([submit(GOOD_REPLY)])
     monkeypatch.setenv("LOKI_URL", loki.url)
     monkeypatch.setenv("LLM_BASE_URL", llm.url)
     monkeypatch.setenv("LLM_API_KEY", "test-key")
@@ -245,7 +246,7 @@ def test_bad_llm_answer_marks_the_job_failed(
 ) -> None:
     loki = FakeLoki()
     threading.Thread(target=loki.serve_forever, daemon=True).start()
-    llm = start(["not json", "still not json"])
+    llm = start(["not a tool call"] * MAX_TURNS)
     monkeypatch.setenv("LOKI_URL", loki.url)
     monkeypatch.setenv("LLM_BASE_URL", llm.url)
     monkeypatch.setenv("LLM_API_KEY", "test-key")
@@ -268,7 +269,7 @@ def test_bad_llm_answer_marks_the_job_failed(
 
     (row,) = rows(db_path)
     assert row["status"] == "failed"
-    assert "fixed shape" in json.loads(row["reply"])["error"]
+    assert "no final answer" in json.loads(row["reply"])["error"]
 
 
 def test_unknown_service_marks_the_job_failed(db_path: str) -> None:
