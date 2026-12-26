@@ -40,6 +40,9 @@ select = [
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
+[tool.ruff.lint.pylint]
+max-args = 4
+
 [tool.mypy]
 strict = true
 files = ["src"]
