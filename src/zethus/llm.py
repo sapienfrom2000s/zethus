@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, TypedDict
@@ -50,10 +51,12 @@ class LLMMessage(TypedDict):
 
 
 class LLMResult(TypedDict):
-    prompt: str
     reply: dict[str, object] | None
     error: str
     stop_reason: str  # "answered", "turn_limit" or "error"
+
+
+SaveMessage = Callable[[int, dict[str, Any]], None]  # called with the turn and the message
 
 
 def build_prompt(alert: dict[str, str], context: object, logs: object) -> str:
@@ -132,32 +135,43 @@ def check_reply(text: str) -> dict[str, object] | None:
     return reply
 
 
-async def ask_llm(prompt: str, data_dir: Path, now: datetime) -> LLMResult:
-    messages: list[dict[str, Any]] = [{"role": "user", "content": prompt}]
-    result: LLMResult = {"prompt": prompt, "reply": None, "error": "", "stop_reason": ""}
+async def ask_llm(
+    prompt: str, data_dir: Path, now: datetime, save: SaveMessage
+) -> LLMResult:
+    messages: list[dict[str, Any]] = []
+
+    def add(turn: int, message: dict[str, Any]) -> None:
+        messages.append(message)
+        save(turn, message)
+
+    add(1, {"role": "user", "content": prompt})
+    result: LLMResult = {"reply": None, "error": "", "stop_reason": ""}
     failures = 0
     for turn in range(1, MAX_TURNS + 1):
         last_turn = turn == MAX_TURNS
         if last_turn:
-            messages.append({"role": "user", "content": LAST_TURN})
+            add(turn, {"role": "user", "content": LAST_TURN})
         try:
             message = await call_llm(messages, [SUBMIT_ANALYSIS] if last_turn else TOOLS)
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as e:
             failures += 1
+            error = f"LLM call failed: {e}"
+            save(turn, {"role": "error", "content": error})
             if failures == MAX_FAILURES:
-                result["error"] = f"LLM call failed: {e}"
+                result["error"] = error
                 result["stop_reason"] = "error"
                 return result
             continue
+        add(turn, message["raw"])
         result["reply"] = _final_answer(message["tool_calls"])
         if result["reply"] is not None:
             result["stop_reason"] = "answered"
             return result
-        messages.append(message["raw"])
-        messages.extend(await _run_tools(turn, message["tool_calls"], data_dir, now))
+        for tool_result in await _run_tools(turn, message["tool_calls"], data_dir, now):
+            add(turn, tool_result)
         if not message["tool_calls"]:
             log.info("turn %d: LLM called no tool", turn)
-            messages.append({"role": "user", "content": NO_TOOL_CALL})
+            add(turn, {"role": "user", "content": NO_TOOL_CALL})
     result["error"] = f"no final answer in {MAX_TURNS} turns"
     result["stop_reason"] = "turn_limit"
     return result

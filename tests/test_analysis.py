@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from test_llm import ALERT, GOOD_REPLY, start, stop, submit
+from test_llm import ALERT, GOOD_REPLY, ignore, start, stop, submit
 from test_queries import FakeLoki
 from zethus.analysis import analyze
 
@@ -35,15 +35,16 @@ def test_analyze_sends_context_and_logs_to_the_llm(
     server = start([submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = asyncio.run(analyze(ALERT, DATA_DIR, NOW))
+        result = asyncio.run(analyze(ALERT, DATA_DIR, ignore, NOW))
     finally:
         stop(server)
 
     assert result["reply"] == GOOD_REPLY
-    assert "All the data is in postgres" in result["prompt"]
-    assert "line 0 for" in result["prompt"]
+    prompt = server.requests[0]["body"]["messages"][0]["content"]
+    assert "All the data is in postgres" in prompt
+    assert "line 0 for" in prompt
 
 
 def test_unknown_service_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ValueError, match="unknown service"):
-        asyncio.run(analyze({"service": "no-such-service"}, DATA_DIR, NOW))
+        asyncio.run(analyze({"service": "no-such-service"}, DATA_DIR, ignore, NOW))

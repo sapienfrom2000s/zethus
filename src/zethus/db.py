@@ -1,6 +1,7 @@
 import json
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from zethus.alertmanager.alerts import Alert
 
@@ -18,9 +19,19 @@ CREATE TABLE IF NOT EXISTS jobs (
     raw_payload TEXT NOT NULL,
     received_at TEXT NOT NULL,
     prompt TEXT NOT NULL DEFAULT '',
-    reply TEXT NOT NULL DEFAULT ''
+    reply TEXT NOT NULL DEFAULT '',
+    stop_reason TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS jobs_dedup ON jobs (dedup_key, received_at);
+CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY,
+    job_id INTEGER NOT NULL REFERENCES jobs (id),
+    turn INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_job ON messages (job_id, id);
 """
 
 
@@ -69,17 +80,25 @@ class Jobs:
             raise ValueError(f"job {job_id} has a bad alert")
         return alert
 
-    def save_result(self, job_id: int, prompt: str, reply: str) -> None:
+    def add_message(self, job_id: int, turn: int, message: dict[str, Any]) -> None:
         self._conn.execute(
-            "UPDATE jobs SET status = ?, prompt = ?, reply = ? WHERE id = ?",
-            (DONE, prompt, reply, job_id),
+            "INSERT INTO messages (job_id, turn, role, content, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (job_id, turn, message["role"], json.dumps(message), datetime.now(UTC).isoformat()),
         )
         self._conn.commit()
 
-    def mark_failed(self, job_id: int, reason: str, prompt: str = "") -> None:
+    def save_result(self, job_id: int, reply: str, stop_reason: str) -> None:
         self._conn.execute(
-            "UPDATE jobs SET status = ?, prompt = ?, reply = ? WHERE id = ?",
-            (FAILED, prompt, json.dumps({"error": reason}), job_id),
+            "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
+            (DONE, reply, stop_reason, job_id),
+        )
+        self._conn.commit()
+
+    def mark_failed(self, job_id: int, error: str, stop_reason: str) -> None:
+        self._conn.execute(
+            "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
+            (FAILED, json.dumps({"error": error}), stop_reason, job_id),
         )
         self._conn.commit()
 
@@ -100,7 +119,7 @@ def _add_new_columns(connection: sqlite3.Connection) -> None:
     existing = []
     for row in connection.execute("PRAGMA table_info(jobs)"):
         existing.append(row[1])
-    for column in ("prompt", "reply"):
+    for column in ("prompt", "reply", "stop_reason"):
         if column not in existing:
             connection.execute(f"ALTER TABLE jobs ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
     connection.commit()

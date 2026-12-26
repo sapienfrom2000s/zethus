@@ -5,6 +5,7 @@ import secrets
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -83,16 +84,16 @@ class WebhookHandler:
         alert = self.jobs.get_alert(job_id)
         log.info("job %d started: %s", job_id, alert.get("service"))
         try:
-            result = await analyze(alert, self.data_dir)
+            result = await analyze(alert, self.data_dir, partial(self.jobs.add_message, job_id))
         except Exception as error:
             log.exception("job %d failed", job_id)
-            self.jobs.mark_failed(job_id, f"{type(error).__name__}: {error}")
+            self.jobs.mark_failed(job_id, f"{type(error).__name__}: {error}", "error")
             return
         if result["reply"] is None:
             log.error("job %d failed: %s", job_id, result["error"])
-            self.jobs.mark_failed(job_id, result["error"], result["prompt"])
+            self.jobs.mark_failed(job_id, result["error"], result["stop_reason"])
             return
-        self.jobs.save_result(job_id, result["prompt"], json.dumps(result["reply"]))
+        self.jobs.save_result(job_id, json.dumps(result["reply"]), result["stop_reason"])
         log.info("job %d done\n%s", job_id, reply_text(alert, result["reply"]))
 
     def _authorized(self, scope: Scope) -> bool:

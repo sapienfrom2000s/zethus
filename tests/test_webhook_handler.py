@@ -36,10 +36,30 @@ def db_path(tmp_path: Path) -> str:
     return str(tmp_path / "test.sqlite3")
 
 
-def rows(db_path: str) -> list[dict[str, Any]]:
+def rows(db_path: str, table: str = "jobs") -> list[dict[str, Any]]:
     connection = sqlite3.connect(db_path)
     connection.row_factory = sqlite3.Row
-    return [dict(r) for r in connection.execute("SELECT * FROM jobs ORDER BY id")]
+    return [dict(r) for r in connection.execute(f"SELECT * FROM {table} ORDER BY id")]
+
+
+def test_database_of_an_older_version_still_opens(db_path: str) -> None:
+    connection = sqlite3.connect(db_path)
+    connection.execute(
+        "CREATE TABLE jobs (id INTEGER PRIMARY KEY, status TEXT NOT NULL, dedup_key TEXT NOT NULL,"
+        " alert TEXT NOT NULL, raw_payload TEXT NOT NULL, received_at TEXT NOT NULL,"
+        " prompt TEXT NOT NULL DEFAULT '', reply TEXT NOT NULL DEFAULT '')"
+    )
+    connection.execute("INSERT INTO jobs VALUES (1, 'done', 'k', '{}', '{}', 't', 'p', 'r')")
+    connection.commit()
+
+    jobs = open_db(db_path)
+    jobs.add_message(1, 1, {"role": "user", "content": "hello"})
+
+    (job,) = rows(db_path)
+    assert (job["prompt"], job["stop_reason"]) == ("p", "")
+    (message,) = rows(db_path, "messages")
+    assert (message["job_id"], message["turn"], message["role"]) == (1, 1, "user")
+    assert json.loads(message["content"]) == {"role": "user", "content": "hello"}
 
 
 def test_first_alert_starts_a_job(db_path: str) -> None:
@@ -217,7 +237,11 @@ def test_webhook_starts_the_analysis_and_stores_the_reply(
     (row,) = rows(db_path)
     assert row["status"] == "done"
     assert json.loads(row["reply"]) == GOOD_REPLY
-    assert "web-bff" in row["prompt"]
+    assert row["stop_reason"] == "answered"
+    prompt, answer = rows(db_path, "messages")
+    assert (prompt["job_id"], prompt["role"], answer["role"]) == (row["id"], "user", "assistant")
+    assert "web-bff" in prompt["content"]
+    assert "test-key" not in prompt["content"] + answer["content"]
 
 
 def test_reply_text_quotes_the_evidence() -> None:
@@ -270,6 +294,8 @@ def test_bad_llm_answer_marks_the_job_failed(
     (row,) = rows(db_path)
     assert row["status"] == "failed"
     assert "no final answer" in json.loads(row["reply"])["error"]
+    assert row["stop_reason"] == "turn_limit"
+    assert rows(db_path, "messages")[-1]["turn"] == MAX_TURNS
 
 
 def test_unknown_service_marks_the_job_failed(db_path: str) -> None:
@@ -287,3 +313,4 @@ def test_unknown_service_marks_the_job_failed(db_path: str) -> None:
     (row,) = rows(db_path)
     assert row["status"] == "failed"
     assert "unknown service" in json.loads(row["reply"])["error"]
+    assert row["stop_reason"] == "error"
