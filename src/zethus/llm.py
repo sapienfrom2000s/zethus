@@ -1,7 +1,7 @@
 import json
 import os
 import uuid
-from typing import TypedDict
+from typing import Any, TypedDict
 
 import httpx
 
@@ -20,6 +20,17 @@ Answer with JSON only, no other text, in exactly this shape:
 
 MAX_ATTEMPTS = 2
 REPLY_FIELDS = {"hypothesis", "evidence", "confidence", "next_step"}
+
+
+class ToolCall(TypedDict):
+    id: str
+    name: str
+    arguments: str  # JSON text written by the LLM, not checked yet
+
+
+class LLMMessage(TypedDict):
+    text: str
+    tool_calls: list[ToolCall]
 
 
 class LLMResult(TypedDict):
@@ -41,16 +52,18 @@ def _setting(name: str) -> str:
     return value
 
 
-async def call_llm(prompt: str) -> str:
+async def call_llm(prompt: str, tools: list[dict[str, object]]) -> LLMMessage:
     base_url = _setting("LLM_BASE_URL")
     api_key = _setting("LLM_API_KEY")
     model = _setting("LLM_MODEL")
 
-    body = {
+    body: dict[str, object] = {
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0,
     }
+    if tools:
+        body["tools"] = tools
     headers = {
         "Authorization": f"Bearer {api_key}",
         "x-opencode-session": str(uuid.uuid4()),
@@ -60,10 +73,22 @@ async def call_llm(prompt: str) -> str:
         response = await client.post(url, json=body, headers=headers)
         response.raise_for_status()
         answer = response.json()
-    content = answer["choices"][0]["message"]["content"]
-    if not isinstance(content, str):
-        raise ValueError("the LLM answer has no text")
-    return content
+    return _read_message(answer["choices"][0]["message"])
+
+
+def _read_message(message: dict[str, Any]) -> LLMMessage:
+    tool_calls: list[ToolCall] = []
+    for call in message.get("tool_calls") or []:
+        function = call["function"]
+        tool_calls.append(
+            {"id": call["id"], "name": function["name"], "arguments": function["arguments"]}
+        )
+    text = message.get("content")
+    if not isinstance(text, str):
+        if not tool_calls:
+            raise ValueError("the LLM answer has no text and no tool call")
+        text = ""
+    return {"text": text, "tool_calls": tool_calls}
 
 
 def check_reply(text: str) -> dict[str, object] | None:
@@ -98,10 +123,12 @@ async def ask_llm(
     error = ""
     for _ in range(MAX_ATTEMPTS):
         try:
-            text = await call_llm(prompt)
+            # No tools until the loop can run them (#50).
+            message = await call_llm(prompt, tools=[])
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as e:
             error = f"LLM call failed: {e}"
             continue
+        text = message["text"]
         responses.append(text)
         reply = check_reply(text)
         if reply is not None:
