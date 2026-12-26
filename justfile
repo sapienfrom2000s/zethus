@@ -12,8 +12,10 @@ serve host="127.0.0.1" port="8080":
 test:
     uv run python -m pytest
 
+# ruff has no rule for file length, so awk checks that no file in src is over 200 lines.
 lint:
     uv run python -m ruff check src tests
+    @awk 'FNR == 201 { print FILENAME ": more than 200 lines"; bad = 1 } END { exit bad }' $(find src -name '*.py')
 
 typecheck:
     uv run python -m mypy
