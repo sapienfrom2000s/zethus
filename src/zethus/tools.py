@@ -14,7 +14,39 @@ SERVICE_PARAMETER = {
     "additionalProperties": False,
 }
 
+SUBMIT_ANALYSIS: dict[str, object] = {
+    "type": "function",
+    "function": {
+        "name": "submit_analysis",
+        "description": "Give the final answer. This ends the analysis.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "hypothesis": {"type": "string", "description": "The most likely cause"},
+                "evidence": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Quotes of log lines or notes",
+                },
+                "confidence": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "1 is not sure, 100 is very sure",
+                },
+                "next_step": {
+                    "type": "string",
+                    "description": "What the on-call engineer should do next",
+                },
+            },
+            "required": ["hypothesis", "evidence", "confidence", "next_step"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 TOOLS: list[dict[str, object]] = [
+    SUBMIT_ANALYSIS,
     {
         "type": "function",
         "function": {

@@ -8,7 +8,7 @@ from typing import Any, TypedDict
 
 import httpx
 
-from zethus.tools import TOOLS, run_tool
+from zethus.tools import SUBMIT_ANALYSIS, TOOLS, run_tool
 
 log = logging.getLogger(__name__)
 
@@ -23,14 +23,17 @@ Rules:
 - Every item in "evidence" must quote a log line or a note from the input or a tool result.
 - If the input shows no real problem, say so in "hypothesis".
 
-When you are done, answer with JSON only, no other text, in exactly this shape:
-{"hypothesis": "...", "evidence": ["..."], "confidence": 50, "next_step": "..."}
-"confidence" is a whole number from 1 (not sure) to 100 (very sure)."""
+When you are done, call submit_analysis. Do not write the answer as text."""
 
-LAST_TURN = "You cannot call more tools. Give the final answer now, with the data you have."
+NO_TOOL_CALL = "You did not call a tool. To give the final answer, call submit_analysis."
+LAST_TURN = "You cannot get more data. Call submit_analysis now, with the data you have."
+WRONG_ANSWER = (
+    "wrong arguments: hypothesis and next_step must be text, evidence must be a list of text,"
+    " confidence must be a whole number from 1 to 100, and nothing else is allowed"
+)
 
 MAX_TURNS = 5  # LLM calls in one run, failed calls included
-MAX_FAILURES = 2  # failed calls and badly shaped answers in one run
+MAX_FAILURES = 2  # failed calls in one run
 REPLY_FIELDS = {"hypothesis", "evidence", "confidence", "next_step"}
 
 
@@ -48,7 +51,6 @@ class LLMMessage(TypedDict):
 
 class LLMResult(TypedDict):
     prompt: str
-    responses: list[str]
     reply: dict[str, object] | None
     error: str
     stop_reason: str  # "answered", "turn_limit" or "error"
@@ -66,7 +68,9 @@ def _setting(name: str) -> str:
     return value
 
 
-async def call_llm(messages: list[dict[str, Any]], tool_choice: str) -> LLMMessage:
+async def call_llm(
+    messages: list[dict[str, Any]], tools: list[dict[str, object]]
+) -> LLMMessage:
     base_url = _setting("LLM_BASE_URL")
     api_key = _setting("LLM_API_KEY")
     model = _setting("LLM_MODEL")
@@ -75,8 +79,7 @@ async def call_llm(messages: list[dict[str, Any]], tool_choice: str) -> LLMMessa
         "model": model,
         "messages": messages,
         "temperature": 0,
-        "tools": TOOLS,
-        "tool_choice": tool_choice,
+        "tools": tools,
     }
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -131,42 +134,40 @@ def check_reply(text: str) -> dict[str, object] | None:
 
 async def ask_llm(prompt: str, data_dir: Path, now: datetime) -> LLMResult:
     messages: list[dict[str, Any]] = [{"role": "user", "content": prompt}]
-    result: LLMResult = {
-        "prompt": prompt,
-        "responses": [],
-        "reply": None,
-        "error": "",
-        "stop_reason": "",
-    }
+    result: LLMResult = {"prompt": prompt, "reply": None, "error": "", "stop_reason": ""}
     failures = 0
     for turn in range(1, MAX_TURNS + 1):
         last_turn = turn == MAX_TURNS
         if last_turn:
             messages.append({"role": "user", "content": LAST_TURN})
         try:
-            message = await call_llm(messages, "none" if last_turn else "auto")
+            message = await call_llm(messages, [SUBMIT_ANALYSIS] if last_turn else TOOLS)
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as e:
-            result["error"] = f"LLM call failed: {e}"
             failures += 1
-        else:
-            result["responses"].append(message["text"])
-            if message["tool_calls"]:
-                messages.append(message["raw"])
-                messages.extend(await _run_tools(turn, message["tool_calls"], data_dir, now))
-                continue
-            result["reply"] = check_reply(message["text"])
-            if result["reply"] is not None:
-                result["error"] = ""
-                result["stop_reason"] = "answered"
+            if failures == MAX_FAILURES:
+                result["error"] = f"LLM call failed: {e}"
+                result["stop_reason"] = "error"
                 return result
-            result["error"] = "LLM answer does not have the fixed shape"
-            failures += 1
-        if failures == MAX_FAILURES:
-            result["stop_reason"] = "error"
+            continue
+        result["reply"] = _final_answer(message["tool_calls"])
+        if result["reply"] is not None:
+            result["stop_reason"] = "answered"
             return result
+        messages.append(message["raw"])
+        messages.extend(await _run_tools(turn, message["tool_calls"], data_dir, now))
+        if not message["tool_calls"]:
+            log.info("turn %d: LLM called no tool", turn)
+            messages.append({"role": "user", "content": NO_TOOL_CALL})
     result["error"] = f"no final answer in {MAX_TURNS} turns"
     result["stop_reason"] = "turn_limit"
     return result
+
+
+def _final_answer(tool_calls: list[ToolCall]) -> dict[str, object] | None:
+    for call in tool_calls:
+        if call["name"] == "submit_analysis":
+            return check_reply(call["arguments"])
+    return None
 
 
 async def _run_tools(
@@ -175,6 +176,9 @@ async def _run_tools(
     messages = []
     for call in tool_calls:
         log.info("turn %d: LLM called %s(%r)", turn, call["name"], call["arguments"])
-        content = await run_tool(call["name"], call["arguments"], data_dir, now)
+        if call["name"] == "submit_analysis":
+            content = json.dumps({"error": WRONG_ANSWER})
+        else:
+            content = await run_tool(call["name"], call["arguments"], data_dir, now)
         messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
     return messages

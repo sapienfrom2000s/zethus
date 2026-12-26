@@ -10,14 +10,16 @@ import pytest
 
 from zethus.llm import (
     LAST_TURN,
-    MAX_FAILURES,
     MAX_TURNS,
+    NO_TOOL_CALL,
+    WRONG_ANSWER,
     LLMResult,
     ask_llm,
     build_prompt,
     call_llm,
     check_reply,
 )
+from zethus.tools import SUBMIT_ANALYSIS, TOOLS
 
 GOOD_REPLY = {
     "hypothesis": "Postgres is slow.",
@@ -99,6 +101,13 @@ def context_calls(*services: str) -> dict[str, Any]:
     return {"role": "assistant", "content": None, "tool_calls": calls}
 
 
+def submit(answer: dict[str, Any]) -> dict[str, Any]:
+    """An LLM message that gives `answer` as the final answer."""
+    function = {"name": "submit_analysis", "arguments": json.dumps(answer)}
+    call = {"id": "call_submit", "type": "function", "function": function}
+    return {"role": "assistant", "content": None, "tool_calls": [call]}
+
+
 @pytest.fixture
 def llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:1")
@@ -109,7 +118,7 @@ def llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_sends_the_prompt_with_the_key_and_the_model(
     llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    server = start([json.dumps(GOOD_REPLY)])
+    server = start([submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url + "/")
     try:
         context = {"service": "web-bff", "notes": ["note one"]}
@@ -135,7 +144,7 @@ def test_sends_the_tools_and_returns_the_tool_calls(
     server = start([context_calls("web-bff")])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        message = asyncio.run(call_llm([{"role": "user", "content": "a prompt"}], "auto"))
+        message = asyncio.run(call_llm([{"role": "user", "content": "a prompt"}], TOOLS))
     finally:
         stop(server)
 
@@ -149,14 +158,14 @@ def test_sends_the_tools_and_returns_the_tool_calls(
     ]
     (request,) = server.requests
     sent = [tool["function"]["name"] for tool in request["body"]["tools"]]
-    assert sent == ["get_service_context", "query_logs"]
+    assert sent == ["submit_analysis", "get_service_context", "query_logs"]
 
 
 def test_tool_results_go_back_to_the_llm_and_then_it_answers(
     llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     asks = context_calls("web-frontend", "no-such-service")
-    server = start([asks, json.dumps(GOOD_REPLY)])
+    server = start([asks, submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
         result = ask()
@@ -165,9 +174,7 @@ def test_tool_results_go_back_to_the_llm_and_then_it_answers(
 
     assert result["reply"] == GOOD_REPLY
     assert result["stop_reason"] == "answered"
-    first, second = [request["body"] for request in server.requests]
-    assert first["tool_choice"] == "auto"
-    prompt, sent_back, good, bad = second["messages"]
+    prompt, sent_back, good, bad = server.requests[1]["body"]["messages"]
     assert prompt == {"role": "user", "content": result["prompt"]}
     assert sent_back == asks
     assert good["role"] == bad["role"] == "tool"
@@ -194,7 +201,7 @@ def test_loop_stops_at_the_turn_limit(llm_env: None, monkeypatch: pytest.MonkeyP
 def test_last_turn_asks_for_the_final_answer(
     llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    server = start([context_calls("web-bff")] * (MAX_TURNS - 1) + [json.dumps(GOOD_REPLY)])
+    server = start([context_calls("web-bff")] * (MAX_TURNS - 1) + [submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
         result = ask()
@@ -203,8 +210,8 @@ def test_last_turn_asks_for_the_final_answer(
 
     assert result["reply"] == GOOD_REPLY
     assert result["stop_reason"] == "answered"
-    choices = [request["body"]["tool_choice"] for request in server.requests]
-    assert choices == ["auto"] * (MAX_TURNS - 1) + ["none"]
+    tools = [request["body"]["tools"] for request in server.requests]
+    assert tools == [TOOLS] * (MAX_TURNS - 1) + [[SUBMIT_ANALYSIS]]
     last_message = server.requests[-1]["body"]["messages"][-1]
     assert last_message == {"role": "user", "content": LAST_TURN}
 
@@ -216,7 +223,7 @@ def test_answer_with_no_text_and_no_tool_call_is_an_error(
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
         with pytest.raises(ValueError, match="no text and no tool call"):
-            asyncio.run(call_llm([{"role": "user", "content": "a prompt"}], "auto"))
+            asyncio.run(call_llm([{"role": "user", "content": "a prompt"}], TOOLS))
     finally:
         stop(server)
 
@@ -230,11 +237,11 @@ def test_missing_setting_gives_an_error_and_no_call(
 
     assert result["reply"] is None
     assert result["error"] == "LLM call failed: LLM_API_KEY is not set"
-    assert result["responses"] == []
 
 
-def test_bad_answer_is_tried_again(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    server = start(["I am not JSON", json.dumps(GOOD_REPLY)])
+def test_wrong_answer_is_sent_back(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    wrong = submit(dict(GOOD_REPLY, confidence=500))
+    server = start([wrong, submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
         result = ask()
@@ -242,11 +249,29 @@ def test_bad_answer_is_tried_again(llm_env: None, monkeypatch: pytest.MonkeyPatc
         stop(server)
 
     assert result["reply"] == GOOD_REPLY
-    assert result["responses"] == ["I am not JSON", json.dumps(GOOD_REPLY)]
+    _, sent_back, error = server.requests[1]["body"]["messages"]
+    assert sent_back == wrong
+    assert error["tool_call_id"] == "call_submit"
+    assert json.loads(error["content"]) == {"error": WRONG_ANSWER}
 
 
-def test_two_bad_answers_fail_the_job(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    server = start(["not json", "not json either"])
+def test_answer_as_text_is_not_accepted(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    text = json.dumps(GOOD_REPLY)
+    server = start([text, submit(GOOD_REPLY)])
+    monkeypatch.setenv("LLM_BASE_URL", server.url)
+    try:
+        result = ask()
+    finally:
+        stop(server)
+
+    assert result["reply"] == GOOD_REPLY
+    _, sent_back, reminder = server.requests[1]["body"]["messages"]
+    assert sent_back == {"role": "assistant", "content": text}
+    assert reminder == {"role": "user", "content": NO_TOOL_CALL}
+
+
+def test_only_wrong_answers_fail_the_job(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    server = start([submit({"hypothesis": "x"})] * MAX_TURNS)
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
         result = ask()
@@ -254,9 +279,7 @@ def test_two_bad_answers_fail_the_job(llm_env: None, monkeypatch: pytest.MonkeyP
         stop(server)
 
     assert result["reply"] is None
-    assert result["error"] == "LLM answer does not have the fixed shape"
-    assert result["stop_reason"] == "error"
-    assert len(result["responses"]) == MAX_FAILURES
+    assert result["stop_reason"] == "turn_limit"
 
 
 def test_unreachable_llm_fails_the_job(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -266,6 +289,7 @@ def test_unreachable_llm_fails_the_job(llm_env: None, monkeypatch: pytest.Monkey
 
     assert result["reply"] is None
     assert result["error"].startswith("LLM call failed")
+    assert result["stop_reason"] == "error"
 
 
 @pytest.mark.parametrize(
