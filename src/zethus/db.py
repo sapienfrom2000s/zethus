@@ -88,14 +88,14 @@ class Jobs:
         )
         self._conn.commit()
 
-    def save_result(self, job_id: int, reply: str, stop_reason: str) -> None:
+    def save_job_result(self, job_id: int, reply: str, stop_reason: str) -> None:
         self._conn.execute(
             "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
             (DONE, reply, stop_reason, job_id),
         )
         self._conn.commit()
 
-    def mark_failed(self, job_id: int, error: str, stop_reason: str) -> None:
+    def mark_job_failed(self, job_id: int, error: str, stop_reason: str) -> None:
         self._conn.execute(
             "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
             (FAILED, json.dumps({"error": error}), stop_reason, job_id),

@@ -87,13 +87,13 @@ class WebhookHandler:
             result = await analyze(alert, self.data_dir, partial(self.jobs.add_message, job_id))
         except Exception as error:
             log.exception("job %d failed", job_id)
-            self.jobs.mark_failed(job_id, f"{type(error).__name__}: {error}", "error")
+            self.jobs.mark_job_failed(job_id, f"{type(error).__name__}: {error}", "error")
             return
         if result["reply"] is None:
             log.error("job %d failed: %s", job_id, result["error"])
-            self.jobs.mark_failed(job_id, result["error"], result["stop_reason"])
+            self.jobs.mark_job_failed(job_id, result["error"], result["stop_reason"])
             return
-        self.jobs.save_result(job_id, json.dumps(result["reply"]), result["stop_reason"])
+        self.jobs.save_job_result(job_id, json.dumps(result["reply"]), result["stop_reason"])
         log.info("job %d done\n%s", job_id, reply_text(alert, result["reply"]))
 
     def _authorized(self, scope: Scope) -> bool:
