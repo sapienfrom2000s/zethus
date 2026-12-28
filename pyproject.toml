@@ -35,6 +35,8 @@ select = [
     "PLR0912",   # too many branches in one function
     "PLR0913",   # too many arguments
     "PLR0915",   # too many statements in one function
+    "SIM202",    # double negative: not a != b
+    "SIM208",    # double negative: not (not a)
 ]
 
 [tool.ruff.lint.mccabe]
