@@ -138,19 +138,17 @@ def check_reply(text: str) -> dict[str, object] | None:
 async def ask_llm(
     prompt: str, data_dir: Path, now: datetime, save: SaveMessage
 ) -> LLMResult:
-    messages: list[dict[str, Any]] = []
-
-    def add(turn: int, message: dict[str, Any]) -> None:
-        messages.append(message)
-        save(turn, message)
-
-    add(1, {"role": "user", "content": prompt})
+    question = {"role": "user", "content": prompt}
+    messages: list[dict[str, Any]] = [question]
+    save(1, question)
     result: LLMResult = {"reply": None, "error": "", "stop_reason": ""}
     failures = 0
     for turn in range(1, MAX_TURNS + 1):
         last_turn = turn == MAX_TURNS
         if last_turn:
-            add(turn, {"role": "user", "content": LAST_TURN})
+            reminder = {"role": "user", "content": LAST_TURN}
+            messages.append(reminder)
+            save(turn, reminder)
         try:
             message = await call_llm(messages, [SUBMIT_ANALYSIS] if last_turn else TOOLS)
         except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as e:
@@ -162,16 +160,20 @@ async def ask_llm(
                 result["stop_reason"] = "error"
                 return result
             continue
-        add(turn, message["raw"])
+        messages.append(message["raw"])
+        save(turn, message["raw"])
         result["reply"] = _final_answer(message["tool_calls"])
         if result["reply"] is not None:
             result["stop_reason"] = "answered"
             return result
         for tool_result in await _run_tools(turn, message["tool_calls"], data_dir, now):
-            add(turn, tool_result)
+            messages.append(tool_result)
+            save(turn, tool_result)
         if not message["tool_calls"]:
             log.info("turn %d: LLM called no tool", turn)
-            add(turn, {"role": "user", "content": NO_TOOL_CALL})
+            reminder = {"role": "user", "content": NO_TOOL_CALL}
+            messages.append(reminder)
+            save(turn, reminder)
     result["error"] = f"no final answer in {MAX_TURNS} turns"
     result["stop_reason"] = "turn_limit"
     return result
