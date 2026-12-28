@@ -8,15 +8,16 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from zethus.queries import Window, query_logs
+from zethus.queries import LogQuery, LogsBundle, query_logs
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
-WINDOW = Window(datetime(2026, 12, 17, 11, 30, 0, 250_000, tzinfo=UTC), NOW)
+START = datetime(2026, 12, 17, 11, 30, 0, 250_000, tzinfo=UTC)
 
 
 class FakeLoki(ThreadingHTTPServer):
     line_count = 3
+    error = ""  # when set, every query gets a 400 answer with this text
     last_limit = ""
     last_window = ("", "")
 
@@ -36,6 +37,9 @@ class FakeLokiHandler(BaseHTTPRequestHandler):
         query = params["query"][0]
         self.server.last_limit = params["limit"][0]
         self.server.last_window = (params["start"][0], params["end"][0])
+        if self.server.error:
+            self.answer(400, self.server.error.encode())
+            return
 
         first_ns = int(NOW.timestamp()) * 1_000_000_000 - 60 * 1_000_000_000
         limit = int(params["limit"][0])
@@ -43,9 +47,10 @@ class FakeLokiHandler(BaseHTTPRequestHandler):
         for i in range(min(self.server.line_count, limit)):
             values.append([str(first_ns + i * 1_000_000_000), f"line {i} for {query}"])
         body = {"data": {"result": [{"stream": {"service": "web-bff"}, "values": values}]}}
-        raw = json.dumps(body).encode()
+        self.answer(200, json.dumps(body).encode())
 
-        self.send_response(200)
+    def answer(self, status: int, raw: bytes) -> None:
+        self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
@@ -65,8 +70,12 @@ def loki() -> FakeLoki:
     server.server_close()
 
 
+def ask(loki_url: str, service: str = "web-bff", grep: str = "") -> LogsBundle:
+    return asyncio.run(query_logs(LogQuery(service, START, NOW, grep), DATA_DIR, loki_url))
+
+
 def test_asks_for_all_lines_of_the_service(loki: FakeLoki) -> None:
-    bundle = asyncio.run(query_logs("web-bff", DATA_DIR, WINDOW, loki.url))
+    bundle = ask(loki.url)
 
     assert bundle["service"] == "web-bff"
     assert len(bundle["queries"]) == 1
@@ -76,14 +85,26 @@ def test_asks_for_all_lines_of_the_service(loki: FakeLoki) -> None:
     assert result["note"] == ""
 
 
+def test_asks_only_for_lines_with_the_grep_text(loki: FakeLoki) -> None:
+    result = ask(loki.url, grep="log=error")["queries"][0]
+
+    assert result["query"] == '{service="web-bff"} |= "log=error"'
+
+
+def test_quotes_in_the_grep_text_cannot_change_the_service(loki: FakeLoki) -> None:
+    result = ask(loki.url, grep='x"} or {service="postgres')["queries"][0]
+
+    assert result["query"] == r'{service="web-bff"} |= "x\"} or {service=\"postgres"'
+
+
 def test_sends_the_window_to_loki(loki: FakeLoki) -> None:
-    asyncio.run(query_logs("web-bff", DATA_DIR, WINDOW, loki.url))
+    ask(loki.url)
 
     assert loki.last_window == ("1797507000250000000", "1797508800000000000")
 
 
 def test_line_shape(loki: FakeLoki) -> None:
-    bundle = asyncio.run(query_logs("web-bff", DATA_DIR, WINDOW, loki.url))
+    bundle = ask(loki.url)
 
     line = bundle["queries"][0]["lines"][0]
     assert set(line) == {"time", "line"}
@@ -91,14 +112,14 @@ def test_line_shape(loki: FakeLoki) -> None:
 
 
 def test_uses_the_service_name_in_the_query(loki: FakeLoki) -> None:
-    bundle = asyncio.run(query_logs("web-frontend", DATA_DIR, WINDOW, loki.url))
+    bundle = ask(loki.url, service="web-frontend")
 
     assert bundle["service"] == "web-frontend"
     assert bundle["queries"][0]["query"] == '{service="web-frontend"}'
 
 
 def test_asks_for_the_logs_of_infrastructure(loki: FakeLoki) -> None:
-    bundle = asyncio.run(query_logs("postgres", DATA_DIR, WINDOW, loki.url))
+    bundle = ask(loki.url, service="postgres")
 
     assert bundle["service"] == "postgres"
     assert bundle["queries"][0]["query"] == '{service="postgres"}'
@@ -108,7 +129,7 @@ def test_asks_for_the_logs_of_infrastructure(loki: FakeLoki) -> None:
 def test_asks_loki_for_50_lines_only(loki: FakeLoki) -> None:
     loki.line_count = 500
 
-    result = asyncio.run(query_logs("web-bff", DATA_DIR, WINDOW, loki.url))["queries"][0]
+    result = ask(loki.url)["queries"][0]
 
     assert loki.last_limit == "50"
     assert len(result["lines"]) == 50
@@ -118,18 +139,27 @@ def test_asks_loki_for_50_lines_only(loki: FakeLoki) -> None:
 def test_exactly_50_lines_gives_the_same_note(loki: FakeLoki) -> None:
     loki.line_count = 50
 
-    result = asyncio.run(query_logs("web-bff", DATA_DIR, WINDOW, loki.url))["queries"][0]
+    result = ask(loki.url)["queries"][0]
 
     assert result["note"] == "showing the newest 50 lines, there may be more"
 
 
 def test_unknown_service_is_rejected(loki: FakeLoki) -> None:
     with pytest.raises(ValueError, match="unknown service"):
-        asyncio.run(query_logs("no-such-service", DATA_DIR, WINDOW, loki.url))
+        ask(loki.url, service="no-such-service")
+
+
+def test_query_that_loki_rejects_gives_the_reason_in_the_note(loki: FakeLoki) -> None:
+    loki.error = "parse error"
+
+    result = ask(loki.url)["queries"][0]
+
+    assert result["lines"] == []
+    assert result["note"] == "query failed, no log lines: parse error"
 
 
 def test_loki_down_gives_an_empty_result_with_a_note() -> None:
-    bundle = asyncio.run(query_logs("web-bff", DATA_DIR, WINDOW, "http://127.0.0.1:9"))
+    bundle = ask("http://127.0.0.1:9")
 
     for result in bundle["queries"]:
         assert result["lines"] == []
