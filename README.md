@@ -20,6 +20,8 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
   changes.
 - **Only Loki is supported for logs.** We need to add more integrations in the
   future.
+- **Only OpenCode is supported for the LLM.** We need to support more providers in
+  the future.
 - **Private data can go to the LLM provider.** Log lines are sent as they are.
   Nothing removes passwords or customer data.
 - **Service notes are written by hand.** If the notes are old, the analysis can
@@ -30,7 +32,7 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
 ## Setup
 
 You need [uv](https://docs.astral.sh/uv/), [just](https://github.com/casey/just),
-Docker, and an LLM API that supports `/chat/completions` with tools.
+Docker, and an [OpenCode](https://opencode.ai) API key.
 
 1. Install the packages:
 
@@ -47,8 +49,8 @@ Docker, and an LLM API that supports `/chat/completions` with tools.
 3. In a second terminal, set the LLM and start the server:
 
    ```bash
-   export LLM_BASE_URL=<the API address, without /chat/completions>
-   export LLM_API_KEY=<your key>
+   export LLM_BASE_URL=<the OpenCode API address, without /chat/completions>
+   export LLM_API_KEY=<your OpenCode key>
    export LLM_MODEL=<the model name>
    just serve
    ```
