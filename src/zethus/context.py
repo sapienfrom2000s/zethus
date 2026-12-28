@@ -23,7 +23,7 @@ def fetch_context(service_id: str, data_dir: Path) -> ContextBundle:
         nodes[node["id"]] = node
 
     service = nodes.get(service_id)
-    if service is None or service["kind"] != "service":
+    if service is None:
         raise ValueError(f"unknown service: {service_id}")
 
     context = json.loads((data_dir / "context" / f"{service_id}.json").read_text())

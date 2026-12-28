@@ -1,0 +1,10 @@
+log=info msg="query done" query="select * from products" duration_ms=31
+log=info msg="query done" query="select * from cart" duration_ms=28
+log=warn msg="slow query" query="select * from products" duration_ms=1850 rows_read=412000
+log=info msg="connection opened" client=web-bff connections=38
+log=error msg="query stopped, time limit reached" query="select * from products" limit_ms=2000
+log=warn msg="many connections" client=web-bff connections=91 max_connections=100
+log=error msg="query stopped, time limit reached" query="select * from cart" limit_ms=2000
+log=info msg="query done" query="select * from cart" duration_ms=35
+log=warn msg="slow query" query="select * from cart" duration_ms=1920 rows_read=287000
+log=error msg="query stopped, time limit reached" query="select * from products" limit_ms=2000
