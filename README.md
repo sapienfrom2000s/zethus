@@ -4,43 +4,27 @@ AI-native SRE agent.
 
 Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, testing/evals.
 
-Agent skills live in `.opencode/skill/`. `code-review` reviews a PR or a
-diff before merge.
-
-## Setup
-
-Packages are installed with [uv](https://docs.astral.sh/uv/). Commands are run with [just](https://github.com/casey/just) (`brew install just`).
-
-```bash
-just setup   # same as `uv sync`
-just test
-```
-
 ## Flow (v0.2)
 
 ![Flow of one job in v0.2](docs/images/flow-v0.2.svg)
 
-## Start the server
+## Limitations
 
-```bash
-just serve   # listens on http://127.0.0.1:8080
-```
-
-It takes one endpoint: `POST /webhook/alertmanager`. Point an Alertmanager
-webhook receiver at it.
-
-Optional environment variables:
-
-| Variable | What it does |
-|---|---|
-| `ZETHUS_WEBHOOK_TOKEN` | If set, requests must send `Authorization: Bearer <token>`. Leave unset only for local runs. |
-| `ZETHUS_DEDUP_MINUTES` | Same alert again within this many minutes gets no new job. Default 15. |
-| `ZETHUS_DB_PATH` | Path of the SQLite file. Default `zethus.sqlite3`. |
-
-Send a sample alert:
-
-```bash
-curl -X POST http://127.0.0.1:8080/webhook/alertmanager \
-  -H 'Content-Type: application/json' \
-  --data @tests/fixtures/alertmanager/firing_one.json
-```
+- **SQLite as the database.** Zethus can run on only one machine, because
+  SQLite does not support many machines at the same time.
+- **How much context to send.** We are still finding out how to send the LLM as
+  little context as possible and still get a good analysis.
+- **We do not know how often the answer is right.** There are no evals yet, and
+  the confidence number comes from the LLM itself.
+- **It sees only notes and logs.** It does not read metrics, deploys or code
+  changes.
+- **Private data can go to the LLM provider.** Log lines are sent as they are.
+  Nothing removes passwords or customer data.
+- **Log text can mislead the LLM.** A log line can have text that looks like an
+  instruction, and the LLM may follow it.
+- **Service notes are written by hand.** If the notes are old, the analysis can
+  be wrong.
+- **Many alerts at once.** One failure can fire many alerts. Zethus studies each
+  one separately and does not join the answers.
+- **It does not learn from past incidents.** Every analysis starts from zero,
+  even if the same problem happened last week.
