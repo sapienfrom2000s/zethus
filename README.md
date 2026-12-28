@@ -49,7 +49,7 @@ Docker, and an [OpenCode](https://opencode.ai) API key.
 3. In a second terminal, set the LLM and start the server:
 
    ```bash
-   export LLM_BASE_URL=<the OpenCode API address, without /chat/completions>
+   export LLM_BASE_URL=<the OpenCode API address, without /chat/completions (the OpenAI standard path)>
    export LLM_API_KEY=<your OpenCode key>
    export LLM_MODEL=<the model name>
    just serve
