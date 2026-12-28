@@ -1,5 +1,6 @@
 import asyncio
 import json
+import sqlite3
 import threading
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -8,13 +9,13 @@ from typing import Any
 
 import pytest
 
+from zethus.db import Messages, open_db
 from zethus.llm import (
     LAST_TURN,
     MAX_TURNS,
     NO_TOOL_CALL,
     WRONG_ANSWER,
     LLMResult,
-    SaveMessage,
     ask_llm,
     build_prompt,
     call_llm,
@@ -87,13 +88,18 @@ def stop(server: FakeLLM) -> None:
     server.server_close()
 
 
-def ignore(turn: int, message: dict[str, Any]) -> None:
-    pass
-
-
-def ask(context: object = None, save: SaveMessage = ignore) -> LLMResult:
+def ask(context: object = None, connection: sqlite3.Connection | None = None) -> LLMResult:
+    if connection is None:
+        connection = open_db(":memory:")
     prompt = build_prompt(ALERT, context, {"queries": []})
-    return asyncio.run(ask_llm(prompt, DATA_DIR, NOW, save))
+    return asyncio.run(ask_llm(prompt, DATA_DIR, NOW, Messages(connection, 1)))
+
+
+def saved_messages(connection: sqlite3.Connection) -> list[tuple[int, dict[str, Any]]]:
+    saved = []
+    for turn, content in connection.execute("SELECT turn, content FROM messages ORDER BY id"):
+        saved.append((turn, json.loads(content)))
+    return saved
 
 
 def context_calls(*services: str) -> dict[str, Any]:
@@ -289,14 +295,15 @@ def test_only_wrong_answers_fail_the_job(llm_env: None, monkeypatch: pytest.Monk
 
 
 def test_saves_what_the_llm_saw_and_said(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    saved: list[tuple[int, dict[str, Any]]] = []
+    connection = open_db(":memory:")
     server = start([context_calls("web-bff", "web-frontend"), "just text", submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        ask(save=lambda turn, message: saved.append((turn, message)))
+        ask(connection=connection)
     finally:
         stop(server)
 
+    saved = saved_messages(connection)
     assert [(turn, message["role"]) for turn, message in saved] == [
         (1, "user"),
         (1, "assistant"),
@@ -313,14 +320,15 @@ def test_saves_what_the_llm_saw_and_said(llm_env: None, monkeypatch: pytest.Monk
 def test_failed_calls_are_saved_but_not_sent(
     llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    saved: list[dict[str, Any]] = []
+    connection = open_db(":memory:")
     server = start([{"content": None}, submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        ask(save=lambda turn, message: saved.append(message))
+        ask(connection=connection)
     finally:
         stop(server)
 
+    saved = [message for _, message in saved_messages(connection)]
     assert [message["role"] for message in saved] == ["user", "error", "assistant"]
     assert saved[1]["content"].startswith("LLM call failed")
     assert server.requests[1]["body"]["messages"] == [saved[0]]

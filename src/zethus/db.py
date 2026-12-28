@@ -80,14 +80,6 @@ class Jobs:
             raise ValueError(f"job {job_id} has a bad alert")
         return alert
 
-    def add_message(self, job_id: int, turn: int, message: dict[str, Any]) -> None:
-        self._conn.execute(
-            "INSERT INTO messages (job_id, turn, role, content, created_at)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (job_id, turn, message["role"], json.dumps(message), datetime.now(UTC).isoformat()),
-        )
-        self._conn.commit()
-
     def save_job_result(self, job_id: int, reply: str, stop_reason: str) -> None:
         self._conn.execute(
             "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
@@ -107,11 +99,28 @@ class Jobs:
         return int(row[0])
 
 
-def open_db(path: str) -> Jobs:
+class Messages:
+    """The messages of one job."""
+
+    def __init__(self, connection: sqlite3.Connection, job_id: int) -> None:
+        self._conn = connection
+        self._job_id = job_id
+
+    def add_message(self, turn: int, message: dict[str, Any]) -> None:
+        now = datetime.now(UTC).isoformat()
+        self._conn.execute(
+            "INSERT INTO messages (job_id, turn, role, content, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (self._job_id, turn, message["role"], json.dumps(message), now),
+        )
+        self._conn.commit()
+
+
+def open_db(path: str) -> sqlite3.Connection:
     connection = sqlite3.connect(path)
     connection.executescript(SCHEMA)
     _add_new_columns(connection)
-    return Jobs(connection)
+    return connection
 
 
 def _add_new_columns(connection: sqlite3.Connection) -> None:

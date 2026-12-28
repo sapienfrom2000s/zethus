@@ -2,13 +2,13 @@ import json
 import logging
 import os
 import uuid
-from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, TypedDict
 
 import httpx
 
+from zethus.db import Messages
 from zethus.tools import SUBMIT_ANALYSIS, TOOLS, run_tool
 
 log = logging.getLogger(__name__)
@@ -55,9 +55,6 @@ class LLMResult(TypedDict):
     reply: dict[str, object] | None
     error: str
     stop_reason: str  # "answered", "turn_limit" or "error"
-
-
-SaveMessage = Callable[[int, dict[str, Any]], None]  # called with the turn and the message
 
 
 def build_prompt(alert: dict[str, str], context: object, logs: object) -> str:
@@ -137,45 +134,45 @@ def check_reply(text: str) -> dict[str, object] | None:
 
 
 async def ask_llm(
-    prompt: str, data_dir: Path, now: datetime, save: SaveMessage
+    prompt: str, data_dir: Path, now: datetime, messages: Messages
 ) -> LLMResult:
-    messages: list[dict[str, Any]] = []
-    _add_message(messages, {"role": "user", "content": prompt}, 1, save)
+    history: list[dict[str, Any]] = []
+    _add_message(history, {"role": "user", "content": prompt}, 1, messages)
     failures = 0
     for turn in range(1, MAX_TURNS + 1):
         tools = TOOLS
         # Last turn: the LLM can only give the final answer.
         if turn == MAX_TURNS:
             tools = [SUBMIT_ANALYSIS]
-            _add_message(messages, {"role": "user", "content": LAST_TURN}, turn, save)
+            _add_message(history, {"role": "user", "content": LAST_TURN}, turn, messages)
         # Every turn: call the LLM, then stop or send back the tool results.
         try:
-            answer = await call_llm(messages, tools)
+            answer = await call_llm(history, tools)
         except LLM_ERRORS as e:
             failures += 1
             error = f"LLM call failed: {e}"
-            save(turn, {"role": "error", "content": error})
+            messages.add_message(turn, {"role": "error", "content": error})
             if failures == MAX_FAILURES:
                 return {"reply": None, "error": error, "stop_reason": "error"}
             continue
-        _add_message(messages, answer["raw"], turn, save)
-        reply = _final_answer(answer["tool_calls"])
-        if reply is not None:
-            return {"reply": reply, "error": "", "stop_reason": "answered"}
+        _add_message(history, answer["raw"], turn, messages)
+        final_answer = _find_final_answer(answer["tool_calls"])
+        if final_answer:
+            return {"reply": final_answer, "error": "", "stop_reason": "answered"}
         for message in await _run_tools(turn, answer["tool_calls"], data_dir, now):
-            _add_message(messages, message, turn, save)
+            _add_message(history, message, turn, messages)
     error = f"no final answer in {MAX_TURNS} turns"
     return {"reply": None, "error": error, "stop_reason": "turn_limit"}
 
 
 def _add_message(
-    messages: list[dict[str, Any]], message: dict[str, Any], turn: int, save: SaveMessage
+    history: list[dict[str, Any]], message: dict[str, Any], turn: int, messages: Messages
 ) -> None:
-    messages.append(message)
-    save(turn, message)
+    history.append(message)
+    messages.add_message(turn, message)
 
 
-def _final_answer(tool_calls: list[ToolCall]) -> dict[str, object] | None:
+def _find_final_answer(tool_calls: list[ToolCall]) -> dict[str, object] | None:
     for call in tool_calls:
         if call["name"] == "submit_analysis":
             return check_reply(call["arguments"])

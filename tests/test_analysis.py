@@ -5,9 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from test_llm import ALERT, GOOD_REPLY, ignore, start, stop, submit
+from test_llm import ALERT, GOOD_REPLY, start, stop, submit
 from test_queries import FakeLoki
 from zethus.analysis import analyze
+from zethus.db import Messages, open_db
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
@@ -35,7 +36,8 @@ def test_analyze_sends_context_and_logs_to_the_llm(
     server = start([submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = asyncio.run(analyze(ALERT, DATA_DIR, ignore, NOW))
+        messages = Messages(open_db(":memory:"), 1)
+        result = asyncio.run(analyze(ALERT, DATA_DIR, messages, NOW))
     finally:
         stop(server)
 
@@ -46,5 +48,6 @@ def test_analyze_sends_context_and_logs_to_the_llm(
 
 
 def test_unknown_service_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    messages = Messages(open_db(":memory:"), 1)
     with pytest.raises(ValueError, match="unknown service"):
-        asyncio.run(analyze({"service": "no-such-service"}, DATA_DIR, ignore, NOW))
+        asyncio.run(analyze({"service": "no-such-service"}, DATA_DIR, messages, NOW))

@@ -11,7 +11,7 @@ import pytest
 from test_llm import GOOD_REPLY, start, stop, submit
 from test_queries import FakeLoki
 from zethus.alertmanager.handler import handler as alertmanager_handler
-from zethus.db import open_db
+from zethus.db import Jobs, Messages, open_db
 from zethus.llm import MAX_TURNS
 from zethus.webhook_handler import WebhookHandler, reply_text
 
@@ -28,7 +28,7 @@ def load(name: str) -> bytes:
 
 def handle(db_path: str, name: str, now: datetime = NOW) -> tuple[int, dict[str, int]]:
     payload = json.loads(load(name))
-    return alertmanager_handler(payload, open_db(db_path), WINDOW, now)
+    return alertmanager_handler(payload, Jobs(open_db(db_path)), WINDOW, now)
 
 
 @pytest.fixture
@@ -52,8 +52,8 @@ def test_database_of_an_older_version_still_opens(db_path: str) -> None:
     connection.execute("INSERT INTO jobs VALUES (1, 'done', 'k', '{}', '{}', 't', 'p', 'r')")
     connection.commit()
 
-    jobs = open_db(db_path)
-    jobs.add_message(1, 1, {"role": "user", "content": "hello"})
+    messages = Messages(open_db(db_path), 1)
+    messages.add_message(1, {"role": "user", "content": "hello"})
 
     (job,) = rows(db_path)
     assert (job["prompt"], job["stop_reason"]) == ("p", "")
@@ -111,6 +111,13 @@ def test_one_alert_per_job(db_path: str) -> None:
     ]
 
 
+def make_app(db_path: str, webhook_token: str | None = None) -> WebhookHandler:
+    connection = open_db(db_path)
+    return WebhookHandler(
+        Jobs(connection), connection, webhook_token=webhook_token, data_dir=DATA_DIR
+    )
+
+
 def post(
     app: WebhookHandler, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
 ) -> tuple[int, dict[str, Any]]:
@@ -147,7 +154,7 @@ def payload(service: str) -> bytes:
 
 
 def test_post_sample_payload_answers_202(db_path: str) -> None:
-    app = WebhookHandler(open_db(db_path))
+    app = make_app(db_path)
 
     status, body = post(app, load("firing_one"))
 
@@ -157,7 +164,7 @@ def test_post_sample_payload_answers_202(db_path: str) -> None:
 
 
 def test_post_twice_is_deduplicated(db_path: str) -> None:
-    app = WebhookHandler(open_db(db_path))
+    app = make_app(db_path)
 
     post(app, load("firing_one"))
     _, body = post(app, load("firing_one"))
@@ -167,7 +174,7 @@ def test_post_twice_is_deduplicated(db_path: str) -> None:
 
 
 def test_wrong_path_is_404(db_path: str) -> None:
-    app = WebhookHandler(open_db(db_path))
+    app = make_app(db_path)
 
     status, _ = post(app, load("firing_one"), path="/webhook/pagerduty")
 
@@ -176,7 +183,7 @@ def test_wrong_path_is_404(db_path: str) -> None:
 
 
 def test_body_that_is_not_json_is_400(db_path: str) -> None:
-    app = WebhookHandler(open_db(db_path))
+    app = make_app(db_path)
 
     status, body = post(app, b"not json")
 
@@ -185,7 +192,7 @@ def test_body_that_is_not_json_is_400(db_path: str) -> None:
 
 
 def test_payload_we_cannot_read_is_400(db_path: str) -> None:
-    app = WebhookHandler(open_db(db_path))
+    app = make_app(db_path)
 
     status, body = post(app, b'{"alerts": "not a list"}')
 
@@ -194,7 +201,7 @@ def test_payload_we_cannot_read_is_400(db_path: str) -> None:
 
 
 def test_with_a_token_set_the_request_must_send_it(db_path: str) -> None:
-    app = WebhookHandler(open_db(db_path), webhook_token="s3cret")
+    app = make_app(db_path, webhook_token="s3cret")
 
     assert post(app, load("firing_one"))[0] == 401
     assert post(app, load("firing_one"), token="wrong")[0] == 401
@@ -216,7 +223,7 @@ def test_webhook_starts_the_analysis_and_stores_the_reply(
     monkeypatch.setenv("LLM_BASE_URL", llm.url)
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     monkeypatch.setenv("LLM_MODEL", "test-model")
-    app = WebhookHandler(open_db(db_path), data_dir=DATA_DIR)
+    app = make_app(db_path)
 
     async def post_and_wait() -> int:
         status, _ = await post_async(app, payload("web-bff"))
@@ -275,7 +282,7 @@ def test_bad_llm_answer_marks_the_job_failed(
     monkeypatch.setenv("LLM_BASE_URL", llm.url)
     monkeypatch.setenv("LLM_API_KEY", "test-key")
     monkeypatch.setenv("LLM_MODEL", "test-model")
-    app = WebhookHandler(open_db(db_path), data_dir=DATA_DIR)
+    app = make_app(db_path)
 
     async def post_and_wait() -> None:
         await post_async(app, payload("web-bff"))
@@ -299,7 +306,7 @@ def test_bad_llm_answer_marks_the_job_failed(
 
 
 def test_unknown_service_marks_the_job_failed(db_path: str) -> None:
-    app = WebhookHandler(open_db(db_path), data_dir=DATA_DIR)
+    app = make_app(db_path)
 
     async def post_and_wait() -> None:
         await post_async(app, payload("no-such-service"))
