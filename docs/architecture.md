@@ -17,8 +17,8 @@ alert → triage → investigate → propose → act
 The steps never change. What changes is how much the agent is allowed to do
 at the end.
 
-In the MVP, triage is not a separate step. The single LLM call does it
-inside the investigate step (see [mvp.md](mvp.md)).
+In the MVP, triage is not a separate step. The LLM does it inside the
+investigate step (see [mvp.md](mvp.md)).
 
 ## Permission levels
 

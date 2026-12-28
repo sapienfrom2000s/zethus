@@ -28,6 +28,26 @@ Test to ask at each permission level: **"if the LLM went completely rogue
 right now, what's the worst it could do?"** At level 2: one wrong reply
 in the server log.
 
+## What the LLM can ask for
+
+The table above is what our code can read. The LLM itself can call only these
+tools:
+
+| Tool | What the LLM can choose | What it gets |
+|---|---|---|
+| `get_service_context` | the service name | notes and dependencies of that service |
+| `query_logs` | the service name | recent error and warn log lines, at most 50 |
+| `submit_analysis` | the final answer | nothing if the shape is right, and the run ends |
+
+The LLM cannot write the log query or pick the time range. The code checks the
+service name against `data/graph.json` before it runs anything. An unknown
+service, an unknown tool or any extra field returns an error to the LLM.
+
+So the LLM can read the notes and logs of any node of kind `service` in
+`graph.json`, not only the one in the alert. Databases and caches such as
+`postgres` and `redis` have another kind, and are rejected for now. The code
+stops the run after 5 LLM calls.
+
 ## Fake instructions in the data (prompt injection)
 
 The LLM reads one pile of words: your instructions mixed with fetched data,
@@ -43,11 +63,11 @@ achieve:
 - every claim must link to a real log line, metric or deploy — a lie has to
   show a link the reader can check
 - fixed queries and capped output limit what fetched text reaches the model
-- the job table stores what the agent read — attempts are visible afterwards
+- the `messages` table stores what the agent read — attempts are visible afterwards
 - log text is quoted in the reply, never shown as the agent's own words
 
 ## Credentials
 
 Never in Git. Read from environment variables at startup (a `.env` file on
 the host for now). One token per purpose, each scoped small. Tokens never
-appear in the job table or the LLM's context.
+appear in the database or the LLM's context.

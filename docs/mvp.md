@@ -14,8 +14,8 @@ Small on purpose. One trigger, one environment, read-only agent.
 Not in the MVP: sub-agents, orchestrator, vector search, Neo4j, UI,
 auto-built dependency graph, multi-cluster. Also no cross-service incident
 matching — `find_incidents(service)` over a few JSON files is enough. And no
-separate triage stage: the single LLM call handles it inline (if the data
-shows known noise, the output says so and stops).
+separate triage stage: the LLM does it as part of the investigation (if the
+data shows known noise, the output says so and stops).
 
 ## Build (in this order)
 
@@ -34,12 +34,15 @@ shows known noise, the output says so and stops).
    hand-written `graph.json`. All local, all in parallel.
 4. **Live queries** — run the fixed PromQL/LogQL queries for that service in
    parallel, with capped output.
-5. **The LLM call** — one call (max two) with everything above. Returns the
-   fixed JSON: hypothesis, evidence, confidence, next_step.
+5. **The agent loop** — the first LLM call gets everything above. The LLM can
+   then ask for the notes or the logs of another service. It ends with the
+   fixed JSON: hypothesis, evidence, confidence, next_step. At most 5 LLM
+   calls per job (decision 0007).
 6. **Reply in the server log.**
-7. **Job table** — store every job (input alert, every tool output, the LLM's
-   prompt and reply) as one row. This table also doubles
-   as the queue: a pending row is work waiting to run. Your debug view for now is a
+7. **Job tables** — `jobs` has one row per job: the alert, the status, the
+   reply and why the run stopped. `messages` has one row per message: the
+   prompt, every LLM reply and every tool result. `jobs` is also the queue: a
+   pending row is work waiting to run. Your debug view for now is a
    SQL query or a JSON dump — no UI.
 
 ## Data to prepare
@@ -57,3 +60,5 @@ shows known noise, the output says so and stops).
   the receiver and the investigation run in one process.
 - [0006-reply-to-server-log.md](decisions/0006-reply-to-server-log.md):
   the reply goes to the server log, not to Slack, for now.
+- [0007-agent-loop.md](decisions/0007-agent-loop.md):
+  the LLM can ask for more data, for at most 5 turns.
