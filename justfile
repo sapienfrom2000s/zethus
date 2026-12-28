@@ -31,3 +31,20 @@ stream-logs:
 
 loki-stop:
     docker compose down
+
+# Unless we point git to .githooks, the pre-commit hook will not run when you commit.
+web-setup:
+    cd web && npm ci
+    git config core.hooksPath .githooks
+
+web:
+    cd web && npm run dev
+
+web-format:
+    cd web && npm run format
+
+web-check:
+    cd web && npm run format:check && npm run lint && npm run typecheck && npm test
+
+web-test-browser:
+    cd web && npm run test:browser

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs the quick front end checks when files in web/ are part of the commit.
+if git diff --cached --quiet -- web; then
+    exit 0
+fi
+cd web && npm run format:check && npm run lint && npm run typecheck && npm test
