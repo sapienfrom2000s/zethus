@@ -2,7 +2,6 @@ import asyncio
 import json
 import sqlite3
 import threading
-from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -30,7 +29,6 @@ GOOD_REPLY = {
     "next_step": "Check the last deploy of web-bff.",
 }
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 ALERT = {"service": "web-bff", "alert_name": "HighErrorRate", "severity": "critical"}
 
 
@@ -92,7 +90,7 @@ def ask(context: object = None, connection: sqlite3.Connection | None = None) ->
     if connection is None:
         connection = open_db(":memory:")
     prompt = build_prompt(ALERT, context, {"queries": []})
-    return asyncio.run(ask_llm(prompt, DATA_DIR, NOW, Messages(connection, 1)))
+    return asyncio.run(ask_llm(prompt, DATA_DIR, Messages(connection, 1)))
 
 
 def saved_messages(connection: sqlite3.Connection) -> list[tuple[int, dict[str, Any]]]:

@@ -1,5 +1,6 @@
 import os
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict
 
@@ -8,7 +9,12 @@ import httpx
 from zethus.context import fetch_context
 
 MAX_LINES = 50
-LOOKBACK = timedelta(hours=6)
+
+
+@dataclass(frozen=True)
+class Window:
+    start: datetime
+    end: datetime
 
 
 class LogLine(TypedDict):
@@ -28,11 +34,16 @@ class LogsBundle(TypedDict):
     queries: list[QueryResult]
 
 
-async def _ask_loki(url: str, query: str, now: datetime) -> list[LogLine]:
+# to nanosecond
+def _to_ns(time: datetime) -> int:
+    return int(time.timestamp() * 1_000_000) * 1000
+
+
+async def _ask_loki(url: str, query: str, window: Window) -> list[LogLine]:
     params: dict[str, str | int] = {
         "query": query,
-        "start": int((now - LOOKBACK).timestamp()) * 1_000_000_000,
-        "end": int(now.timestamp()) * 1_000_000_000,
+        "start": _to_ns(window.start),
+        "end": _to_ns(window.end),
         "limit": MAX_LINES,
         "direction": "backward",
     }
@@ -49,9 +60,9 @@ async def _ask_loki(url: str, query: str, now: datetime) -> list[LogLine]:
     return lines
 
 
-async def _run_query(url: str, name: str, query: str, now: datetime) -> QueryResult:
+async def _run_query(url: str, name: str, query: str, window: Window) -> QueryResult:
     try:
-        lines = await _ask_loki(url, query, now)
+        lines = await _ask_loki(url, query, window)
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
         return {
             "name": name,
@@ -69,14 +80,13 @@ async def _run_query(url: str, name: str, query: str, now: datetime) -> QueryRes
 async def query_logs(
     service_id: str,
     data_dir: Path,
-    now: datetime | None = None,
+    window: Window,
     loki_url: str | None = None,
 ) -> LogsBundle:
-    now = now or datetime.now(UTC)
     url = loki_url or os.environ.get("LOKI_URL", "http://localhost:3100")
 
     context = fetch_context(service_id, data_dir)
     selector = '{service="' + context["service"] + '"}'
     query = selector + ' |~ "log=(error|warn)"'
-    results: list[QueryResult] = [await _run_query(url, "errors_and_warnings", query, now)]
+    results: list[QueryResult] = [await _run_query(url, "errors_and_warnings", query, window)]
     return {"service": context["service"], "queries": results}

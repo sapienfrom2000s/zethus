@@ -36,11 +36,11 @@ tools:
 | Tool | What the LLM can choose | What it gets |
 |---|---|---|
 | `get_service_context` | the service name | notes and dependencies of that service |
-| `query_logs` | the service name | recent error and warn log lines, at most 50 |
+| `query_logs` | the service name and the time window | error and warn log lines, at most 50 |
 | `submit_analysis` | the final answer | nothing if the shape is right, and the run ends |
 
-The LLM cannot write the log query or pick the time range. The code checks the
-service name against `data/graph.json` before it runs anything. An unknown
+The LLM cannot write the log query. The code checks the time window, and checks
+the service name against `data/graph.json` before it runs anything. An unknown
 service, an unknown tool or any extra field returns an error to the LLM.
 
 So the LLM can read the notes and logs of everything in `graph.json`, also
