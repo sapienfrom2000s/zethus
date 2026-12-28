@@ -143,6 +143,16 @@ async def post_async(
     return sent[0]["status"], json.loads(sent[1]["body"])
 
 
+async def post_and_wait(app: WebhookHandler, body: bytes, db_path: str) -> int:
+    """Post one alert and wait until its job has ended."""
+    status, _ = await post_async(app, body)
+    for _ in range(200):
+        await asyncio.sleep(0.01)
+        if rows(db_path)[0]["status"] != "running":
+            break
+    return status
+
+
 def payload(service: str) -> bytes:
     alert = {
         "status": "firing",
@@ -225,16 +235,8 @@ def test_webhook_starts_the_analysis_and_stores_the_reply(
     monkeypatch.setenv("LLM_MODEL", "test-model")
     app = make_app(db_path)
 
-    async def post_and_wait() -> int:
-        status, _ = await post_async(app, payload("web-bff"))
-        for _ in range(200):
-            await asyncio.sleep(0.01)
-            if rows(db_path)[0]["status"] != "running":
-                break
-        return status
-
     try:
-        status = asyncio.run(post_and_wait())
+        status = asyncio.run(post_and_wait(app, payload("web-bff"), db_path))
     finally:
         loki.shutdown()
         loki.server_close()
@@ -284,15 +286,8 @@ def test_bad_llm_answer_marks_the_job_failed(
     monkeypatch.setenv("LLM_MODEL", "test-model")
     app = make_app(db_path)
 
-    async def post_and_wait() -> None:
-        await post_async(app, payload("web-bff"))
-        for _ in range(200):
-            await asyncio.sleep(0.01)
-            if rows(db_path)[0]["status"] != "running":
-                break
-
     try:
-        asyncio.run(post_and_wait())
+        asyncio.run(post_and_wait(app, payload("web-bff"), db_path))
     finally:
         loki.shutdown()
         loki.server_close()
@@ -308,14 +303,7 @@ def test_bad_llm_answer_marks_the_job_failed(
 def test_unknown_service_marks_the_job_failed(db_path: str) -> None:
     app = make_app(db_path)
 
-    async def post_and_wait() -> None:
-        await post_async(app, payload("no-such-service"))
-        for _ in range(200):
-            await asyncio.sleep(0.01)
-            if rows(db_path)[0]["status"] != "running":
-                break
-
-    asyncio.run(post_and_wait())
+    asyncio.run(post_and_wait(app, payload("no-such-service"), db_path))
 
     (row,) = rows(db_path)
     assert row["status"] == "failed"
