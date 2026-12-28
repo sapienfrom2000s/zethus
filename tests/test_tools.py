@@ -6,15 +6,20 @@ from typing import Any
 
 import pytest
 
-from test_queries import NOW, FakeLoki
+from test_queries import FakeLoki
 from zethus.tools import run_tool
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 WEB_BFF = '{"service": "web-bff"}'
+LOG_QUERY = {
+    "service": "web-bff",
+    "start": "2026-12-17T11:00:00Z",
+    "end": "2026-12-17T12:00:00Z",
+}
 
 
 def run(name: str, arguments: str) -> dict[str, Any]:
-    return json.loads(asyncio.run(run_tool(name, arguments, DATA_DIR, NOW)))
+    return json.loads(asyncio.run(run_tool(name, arguments, DATA_DIR)))
 
 
 def test_get_service_context_returns_the_notes() -> None:
@@ -29,18 +34,18 @@ def test_query_logs_returns_the_log_lines(monkeypatch: pytest.MonkeyPatch) -> No
     threading.Thread(target=server.serve_forever, daemon=True).start()
     monkeypatch.setenv("LOKI_URL", server.url)
     try:
-        result = run("query_logs", WEB_BFF)
+        result = run("query_logs", json.dumps(LOG_QUERY))
     finally:
         server.shutdown()
         server.server_close()
 
     assert result["service"] == "web-bff"
     assert len(result["queries"][0]["lines"]) == 3
+    assert server.last_window == ("1797505200000000000", "1797508800000000000")
 
 
-@pytest.mark.parametrize("name", ["get_service_context", "query_logs"])
-def test_unknown_service_returns_an_error(name: str) -> None:
-    result = run(name, '{"service": "no-such-service"}')
+def test_unknown_service_returns_an_error() -> None:
+    result = run("get_service_context", '{"service": "no-such-service"}')
 
     assert result == {"error": "unknown service: no-such-service"}
 
@@ -53,11 +58,25 @@ def test_unknown_tool_returns_an_error() -> None:
     ("arguments", "error"),
     [
         ("not json", "arguments are not valid JSON"),
-        ("[]", 'arguments must have only "service"'),
-        ("{}", 'arguments must have only "service"'),
-        ('{"service": "web-bff", "query": "x"}', 'arguments must have only "service"'),
-        ('{"service": 5}', '"service" must be text'),
+        ("[]", "arguments must be exactly: service"),
+        ("{}", "arguments must be exactly: service"),
+        ('{"service": "web-bff", "query": "x"}', "arguments must be exactly: service"),
+        ('{"service": 5}', "service must be text"),
     ],
 )
 def test_bad_arguments_return_an_error(arguments: str, error: str) -> None:
-    assert run("query_logs", arguments) == {"error": error}
+    assert run("get_service_context", arguments) == {"error": error}
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"service": "no-such-service"}, "unknown service: no-such-service"),
+        ({"start": "yesterday"}, "not a time like 2026-12-28T09:00:00Z: yesterday"),
+        ({"end": "2026-12-17T11:00:00Z"}, "start must be before end"),
+        ({"end": "2026-12-17T10:00:00"}, "start must be before end"),
+        ({"query": "x"}, "arguments must be exactly: service, start, end"),
+    ],
+)
+def test_wrong_log_query_returns_an_error(change: dict[str, str], error: str) -> None:
+    assert run("query_logs", json.dumps({**LOG_QUERY, **change})) == {"error": error}

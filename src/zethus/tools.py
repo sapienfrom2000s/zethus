@@ -1,18 +1,12 @@
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from zethus.context import fetch_context
-from zethus.queries import query_logs
+from zethus.queries import Window, query_logs
 
-SERVICE_PARAMETER = {
-    "type": "object",
-    "properties": {
-        "service": {"type": "string", "description": "Service name, for example web-bff"}
-    },
-    "required": ["service"],
-    "additionalProperties": False,
-}
+SERVICE = {"type": "string", "description": "Service name, for example web-bff"}
+TIME = {"type": "string", "description": "Time in UTC, for example 2026-12-28T09:00:00Z"}
 
 SUBMIT_ANALYSIS: dict[str, object] = {
     "type": "function",
@@ -52,29 +46,42 @@ TOOLS: list[dict[str, object]] = [
         "function": {
             "name": "get_service_context",
             "description": "Get the notes and the dependencies of one service.",
-            "parameters": SERVICE_PARAMETER,
+            "parameters": {
+                "type": "object",
+                "properties": {"service": SERVICE},
+                "required": ["service"],
+                "additionalProperties": False,
+            },
         },
     },
     {
         "type": "function",
         "function": {
             "name": "query_logs",
-            "description": "Get the recent error and warn log lines of one service.",
-            "parameters": SERVICE_PARAMETER,
+            "description": "Get the newest 50 error and warn log lines of one service"
+            " between start and end. To see older lines, call it again with an earlier end.",
+            "parameters": {
+                "type": "object",
+                "properties": {"service": SERVICE, "start": TIME, "end": TIME},
+                "required": ["service", "start", "end"],
+                "additionalProperties": False,
+            },
         },
     },
 ]
 
 
-async def run_tool(name: str, arguments: str, data_dir: Path, now: datetime) -> str:
+async def run_tool(name: str, arguments: str, data_dir: Path) -> str:
     """Return the result as JSON. A bad request from the LLM returns an error, never raises."""
     try:
-        service = _read_service(arguments)
         result: object
         if name == "get_service_context":
-            result = fetch_context(service, data_dir)
+            values = _read_arguments(arguments, ["service"])
+            result = fetch_context(values["service"], data_dir)
         elif name == "query_logs":
-            result = await query_logs(service, data_dir, now)
+            values = _read_arguments(arguments, ["service", "start", "end"])
+            window = _read_window(values["start"], values["end"])
+            result = await query_logs(values["service"], data_dir, window)
         else:
             raise ValueError(f"unknown tool: {name}")
     except ValueError as error:
@@ -82,14 +89,31 @@ async def run_tool(name: str, arguments: str, data_dir: Path, now: datetime) -> 
     return json.dumps(result)
 
 
-def _read_service(arguments: str) -> str:
+def _read_arguments(arguments: str, names: list[str]) -> dict[str, str]:
     try:
         values = json.loads(arguments)
     except ValueError:
         raise ValueError("arguments are not valid JSON") from None
-    if not isinstance(values, dict) or set(values) != {"service"}:
-        raise ValueError('arguments must have only "service"')
-    service = values["service"]
-    if not isinstance(service, str):
-        raise ValueError('"service" must be text')
-    return service
+    if not isinstance(values, dict) or set(values) != set(names):
+        raise ValueError("arguments must be exactly: " + ", ".join(names))
+    for name in names:
+        if not isinstance(values[name], str):
+            raise ValueError(f"{name} must be text")
+    return values
+
+
+def _read_window(start: str, end: str) -> Window:
+    window = Window(_read_time(start), _read_time(end))
+    if window.start >= window.end:
+        raise ValueError("start must be before end")
+    return window
+
+
+def _read_time(text: str) -> datetime:
+    try:
+        time = datetime.fromisoformat(text)
+    except ValueError:
+        raise ValueError(f"not a time like 2026-12-28T09:00:00Z: {text}") from None
+    if time.tzinfo is None:
+        time = time.replace(tzinfo=UTC)
+    return time
