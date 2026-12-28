@@ -24,7 +24,5 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
   instruction, and the LLM may follow it.
 - **Service notes are written by hand.** If the notes are old, the analysis can
   be wrong.
-- **Many alerts at once.** One failure can fire many alerts. Zethus studies each
-  one separately and does not join the answers.
 - **It does not learn from past incidents.** Every analysis starts from zero,
   even if the same problem happened last week.
