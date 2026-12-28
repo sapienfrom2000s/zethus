@@ -26,3 +26,41 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
   be wrong.
 - **It does not learn from past incidents.** Every analysis starts from zero,
   even if the same problem happened last week.
+
+## Setup
+
+You need [uv](https://docs.astral.sh/uv/), [just](https://github.com/casey/just),
+Docker, and an LLM API that supports `/chat/completions` with tools.
+
+1. Install the packages:
+
+   ```bash
+   just setup
+   ```
+
+2. Start a local Loki with sample logs. Keep it running:
+
+   ```bash
+   just stream-logs
+   ```
+
+3. In a second terminal, set the LLM and start the server:
+
+   ```bash
+   export LLM_BASE_URL=<the API address, without /chat/completions>
+   export LLM_API_KEY=<your key>
+   export LLM_MODEL=<the model name>
+   just serve
+   ```
+
+4. In a third terminal, send a sample alert:
+
+   ```bash
+   curl -X POST http://127.0.0.1:8080/webhook/alertmanager \
+     -H 'Content-Type: application/json' \
+     -d '{"alerts": [{"status": "firing", "startsAt": "'$(date -u +%Y-%m-%dT%H:%M:%SZ)'",
+          "labels": {"alertname": "HighErrorRate", "service": "web-bff", "severity": "critical"},
+          "annotations": {"summary": "web-bff returns errors on 12% of requests"}}]}'
+   ```
+
+The analysis comes in the server log after some seconds.
