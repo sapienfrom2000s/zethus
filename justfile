@@ -15,7 +15,7 @@ test:
 # ruff has no rule for file length, so awk checks that no file in src is over 200 lines.
 lint:
     uv run python -m ruff check src tests checks
-    uv run python checks/nested_functions.py
+    uv run python checks/functions.py
     @awk 'FNR == 201 { print FILENAME ": more than 200 lines"; bad = 1 } END { exit bad }' $(find src -name '*.py')
 
 typecheck:

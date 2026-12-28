@@ -35,6 +35,7 @@ WRONG_ANSWER = (
 
 MAX_TURNS = 5  # LLM calls in one run, failed calls included
 MAX_FAILURES = 2  # failed calls in one run
+LLM_ERRORS = (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RuntimeError)
 REPLY_FIELDS = {"hypothesis", "evidence", "confidence", "next_step"}
 
 
@@ -138,45 +139,40 @@ def check_reply(text: str) -> dict[str, object] | None:
 async def ask_llm(
     prompt: str, data_dir: Path, now: datetime, save: SaveMessage
 ) -> LLMResult:
-    question = {"role": "user", "content": prompt}
-    messages: list[dict[str, Any]] = [question]
-    save(1, question)
-    result: LLMResult = {"reply": None, "error": "", "stop_reason": ""}
+    messages: list[dict[str, Any]] = []
+    _add_message(messages, {"role": "user", "content": prompt}, 1, save)
     failures = 0
     for turn in range(1, MAX_TURNS + 1):
-        last_turn = turn == MAX_TURNS
-        if last_turn:
-            reminder = {"role": "user", "content": LAST_TURN}
-            messages.append(reminder)
-            save(turn, reminder)
+        tools = TOOLS
+        # Last turn: the LLM can only give the final answer.
+        if turn == MAX_TURNS:
+            tools = [SUBMIT_ANALYSIS]
+            _add_message(messages, {"role": "user", "content": LAST_TURN}, turn, save)
+        # Every turn: call the LLM, then stop or send back the tool results.
         try:
-            message = await call_llm(messages, [SUBMIT_ANALYSIS] if last_turn else TOOLS)
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RuntimeError) as e:
+            answer = await call_llm(messages, tools)
+        except LLM_ERRORS as e:
             failures += 1
             error = f"LLM call failed: {e}"
             save(turn, {"role": "error", "content": error})
             if failures == MAX_FAILURES:
-                result["error"] = error
-                result["stop_reason"] = "error"
-                return result
+                return {"reply": None, "error": error, "stop_reason": "error"}
             continue
-        messages.append(message["raw"])
-        save(turn, message["raw"])
-        result["reply"] = _final_answer(message["tool_calls"])
-        if result["reply"] is not None:
-            result["stop_reason"] = "answered"
-            return result
-        for tool_result in await _run_tools(turn, message["tool_calls"], data_dir, now):
-            messages.append(tool_result)
-            save(turn, tool_result)
-        if not message["tool_calls"]:
-            log.info("turn %d: LLM called no tool", turn)
-            reminder = {"role": "user", "content": NO_TOOL_CALL}
-            messages.append(reminder)
-            save(turn, reminder)
-    result["error"] = f"no final answer in {MAX_TURNS} turns"
-    result["stop_reason"] = "turn_limit"
-    return result
+        _add_message(messages, answer["raw"], turn, save)
+        reply = _final_answer(answer["tool_calls"])
+        if reply is not None:
+            return {"reply": reply, "error": "", "stop_reason": "answered"}
+        for message in await _run_tools(turn, answer["tool_calls"], data_dir, now):
+            _add_message(messages, message, turn, save)
+    error = f"no final answer in {MAX_TURNS} turns"
+    return {"reply": None, "error": error, "stop_reason": "turn_limit"}
+
+
+def _add_message(
+    messages: list[dict[str, Any]], message: dict[str, Any], turn: int, save: SaveMessage
+) -> None:
+    messages.append(message)
+    save(turn, message)
 
 
 def _final_answer(tool_calls: list[ToolCall]) -> dict[str, object] | None:
@@ -189,6 +185,10 @@ def _final_answer(tool_calls: list[ToolCall]) -> dict[str, object] | None:
 async def _run_tools(
     turn: int, tool_calls: list[ToolCall], data_dir: Path, now: datetime
 ) -> list[dict[str, Any]]:
+    """Return the messages to send back to the LLM."""
+    if not tool_calls:
+        log.info("turn %d: LLM called no tool", turn)
+        return [{"role": "user", "content": NO_TOOL_CALL}]
     messages = []
     for call in tool_calls:
         log.info("turn %d: LLM called %s(%r)", turn, call["name"], call["arguments"])
