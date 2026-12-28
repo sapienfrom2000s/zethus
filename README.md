@@ -20,8 +20,6 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
   changes.
 - **Private data can go to the LLM provider.** Log lines are sent as they are.
   Nothing removes passwords or customer data.
-- **Log text can mislead the LLM.** A log line can have text that looks like an
-  instruction, and the LLM may follow it.
 - **Service notes are written by hand.** If the notes are old, the analysis can
   be wrong.
 - **It does not learn from past incidents.** Every analysis starts from zero,
