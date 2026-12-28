@@ -23,7 +23,6 @@ class LogLine(TypedDict):
 
 
 class QueryResult(TypedDict):
-    name: str
     query: str
     lines: list[LogLine]
     note: str
@@ -60,12 +59,11 @@ async def _ask_loki(url: str, query: str, window: Window) -> list[LogLine]:
     return lines
 
 
-async def _run_query(url: str, name: str, query: str, window: Window) -> QueryResult:
+async def _run_query(url: str, query: str, window: Window) -> QueryResult:
     try:
         lines = await _ask_loki(url, query, window)
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
         return {
-            "name": name,
             "query": query,
             "lines": [],
             "note": f"query failed, no log lines: {error}",
@@ -74,7 +72,7 @@ async def _run_query(url: str, name: str, query: str, window: Window) -> QueryRe
     note = ""
     if len(lines) == MAX_LINES:
         note = f"showing the newest {MAX_LINES} lines, there may be more"
-    return {"name": name, "query": query, "lines": lines, "note": note}
+    return {"query": query, "lines": lines, "note": note}
 
 
 async def query_logs(
@@ -86,7 +84,6 @@ async def query_logs(
     url = loki_url or os.environ.get("LOKI_URL", "http://localhost:3100")
 
     context = fetch_context(service_id, data_dir)
-    selector = '{service="' + context["service"] + '"}'
-    query = selector + ' |~ "log=(error|warn)"'
-    results: list[QueryResult] = [await _run_query(url, "errors_and_warnings", query, window)]
+    query = '{service="' + context["service"] + '"}'
+    results: list[QueryResult] = [await _run_query(url, query, window)]
     return {"service": context["service"], "queries": results}

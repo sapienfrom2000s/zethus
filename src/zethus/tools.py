@@ -58,8 +58,9 @@ TOOLS: list[dict[str, object]] = [
         "type": "function",
         "function": {
             "name": "query_logs",
-            "description": "Get the newest 50 error and warn log lines of one service"
-            " between start and end. To see older lines, call it again with an earlier end.",
+            "description": "Get the newest 50 log lines of one service between start and end."
+            " To see older lines, call it again with an earlier end."
+            " Error lines have log=error, warning lines log=warn, normal lines log=info.",
             "parameters": {
                 "type": "object",
                 "properties": {"service": SERVICE, "start": TIME, "end": TIME},

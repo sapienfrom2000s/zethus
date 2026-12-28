@@ -36,7 +36,7 @@ tools:
 | Tool | What the LLM can choose | What it gets |
 |---|---|---|
 | `get_service_context` | the service name | notes and dependencies of that service |
-| `query_logs` | the service name and the time window | error and warn log lines, at most 50 |
+| `query_logs` | the service name and the time window | log lines, at most 50 |
 | `submit_analysis` | the final answer | nothing if the shape is right, and the run ends |
 
 The LLM cannot write the log query. The code checks the time window, and checks
@@ -44,8 +44,9 @@ the service name against `data/graph.json` before it runs anything. An unknown
 service, an unknown tool or any extra field returns an error to the LLM.
 
 So the LLM can read the notes and logs of everything in `graph.json`, also
-`postgres` and `redis`, not only the service in the alert. The code stops the
-run after 5 LLM calls.
+`postgres` and `redis`, not only the service in the alert. This includes
+normal log lines. If they have customer data or a secret, the LLM provider gets
+it. The code stops the run after 5 LLM calls.
 
 ## Fake instructions in the data (prompt injection)
 
