@@ -19,10 +19,26 @@ At the same time (not one by one), it runs the fixed queries against
 Prometheus and Loki: current metrics, recent error logs. Each result is
 small — a few numbers, at most 50 log lines.
 
-## Step 3: give everything to the LLM in one shot
+## Step 3: let the LLM work in a loop
 
-One LLM call gets: the alert + the background + the live data. It does not
-go back and forth asking for more. We collect first, then think once.
+The first LLM call gets: the alert + the background + the live data. If this
+is enough, the LLM answers at once. If not, it asks for more:
+
+1. The LLM calls a tool, for example to read the logs of another service.
+2. The code runs the tool and sends the result back.
+3. This repeats until the LLM gives the final answer.
+
+One LLM call is one turn. The code stops the loop in these cases:
+
+| Case | `stop_reason` | Job status |
+|---|---|---|
+| The LLM gave a valid final answer | `answered` | done |
+| No valid answer in 5 turns | `turn_limit` | failed |
+| Two LLM calls failed | `error` | failed |
+
+On the last turn the LLM cannot ask for more data. It can only give the final
+answer. Every message is saved in the `messages` table. The reason for the
+loop is in [0007-agent-loop.md](decisions/0007-agent-loop.md).
 
 **The key rule: past incidents are hints, not answers.**
 
@@ -34,20 +50,24 @@ old incident says.
 
 ## Step 4: answer with proof
 
-The LLM returns the fixed JSON shape:
+The LLM gives the final answer by calling the tool `submit_analysis`, with
+this fixed JSON shape:
 
 ```json
 {
   "hypothesis": "the likely cause, in one or two lines",
-  "evidence": ["links to the exact log line / metric / deploy"],
-  "confidence": "low | medium | high",
+  "evidence": ["quotes of log lines or notes"],
+  "confidence": 80,
   "next_step": "what the on-call person should do, in words"
 }
 ```
 
-Written to the server log as one block.
+`confidence` is a whole number from 1 to 100. If the shape is wrong, the error
+goes back to the LLM and it can try again in the next turn.
 
-One extra job done inside the same call: if the data clearly shows known
+The answer is written to the server log as one block.
+
+One extra job for the LLM: if the data clearly shows known
 noise (a flaky alert that always fires), the output says so and stops,
 instead of making up a diagnosis.
 

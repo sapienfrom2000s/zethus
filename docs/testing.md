@@ -16,8 +16,8 @@ decides.
 - Context fetch: given a service ID, returns the right context, incidents,
   changes and dependencies, gathered in parallel.
 - Output schema: the LLM's JSON must match the fixed schema (hypothesis,
-  evidence, confidence, next_step). Invalid output → one retry → the job
-  fails loudly. Never free-form text.
+  evidence, confidence, next_step). Invalid output → the error goes back to
+  the LLM → no valid answer in 5 turns → the job fails. Never free-form text.
 
 ## Evals
 
