@@ -18,6 +18,8 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
   the confidence number comes from the LLM itself.
 - **It sees only notes and logs.** It does not read metrics, deploys or code
   changes.
+- **Only Loki is supported for logs.** We need to add more integrations in the
+  future.
 - **Private data can go to the LLM provider.** Log lines are sent as they are.
   Nothing removes passwords or customer data.
 - **Service notes are written by hand.** If the notes are old, the analysis can
