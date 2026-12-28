@@ -39,11 +39,13 @@ data shows known noise, the output says so and stops).
    fixed JSON: hypothesis, evidence, confidence, next_step. At most 5 LLM
    calls per job (decision 0007).
 6. **Reply in the server log.**
-7. **Job tables** — `jobs` has one row per job: the alert, the status, the
-   reply and why the run stopped. `messages` has one row per message: the
-   prompt, every LLM reply and every tool result. `jobs` is also the queue: a
-   pending row is work waiting to run. Your debug view for now is a
-   SQL query or a JSON dump — no UI.
+7. **Database tables** — two tables in one SQLite file:
+   - `jobs`: one row per job, with the alert, the status, the reply and why
+     the run stopped. A pending row is work waiting to run.
+   - `messages`: one row per message, with the prompt, every LLM reply and
+     every tool result.
+
+   Your debug view for now is a SQL query or a JSON dump — no UI.
 
 ## Data to prepare
 
