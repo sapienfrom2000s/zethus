@@ -16,7 +16,7 @@ DB (fast, cheap, no external calls):
 ## Step 2: collect the live data, all at once
 
 At the same time (not one by one), it runs the fixed queries against
-Prometheus and Loki: current metrics, recent error logs. Each result is
+Prometheus and Loki: current metrics, recent logs. Each result is
 small — a few numbers, at most 50 log lines.
 
 ## Step 3: let the LLM work in a loop

@@ -65,14 +65,13 @@ def loki() -> FakeLoki:
     server.server_close()
 
 
-def test_asks_for_log_error_or_log_warn_lines_of_the_service(loki: FakeLoki) -> None:
+def test_asks_for_all_lines_of_the_service(loki: FakeLoki) -> None:
     bundle = asyncio.run(query_logs("web-bff", DATA_DIR, WINDOW, loki.url))
 
     assert bundle["service"] == "web-bff"
     assert len(bundle["queries"]) == 1
     result = bundle["queries"][0]
-    assert result["name"] == "errors_and_warnings"
-    assert result["query"] == '{service="web-bff"} |~ "log=(error|warn)"'
+    assert result["query"] == '{service="web-bff"}'
     assert len(result["lines"]) == 3
     assert result["note"] == ""
 
@@ -95,14 +94,14 @@ def test_uses_the_service_name_in_the_query(loki: FakeLoki) -> None:
     bundle = asyncio.run(query_logs("web-frontend", DATA_DIR, WINDOW, loki.url))
 
     assert bundle["service"] == "web-frontend"
-    assert bundle["queries"][0]["query"] == '{service="web-frontend"} |~ "log=(error|warn)"'
+    assert bundle["queries"][0]["query"] == '{service="web-frontend"}'
 
 
 def test_asks_for_the_logs_of_infrastructure(loki: FakeLoki) -> None:
     bundle = asyncio.run(query_logs("postgres", DATA_DIR, WINDOW, loki.url))
 
     assert bundle["service"] == "postgres"
-    assert bundle["queries"][0]["query"] == '{service="postgres"} |~ "log=(error|warn)"'
+    assert bundle["queries"][0]["query"] == '{service="postgres"}'
     assert len(bundle["queries"][0]["lines"]) == 3
 
 

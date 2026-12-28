@@ -31,7 +31,7 @@
     <text x="820" y="97">jobs and messages</text>
     <text x="155" y="285" font-weight="bold">Collect the first data</text>
     <text x="155" y="309">notes of the service (files)</text>
-    <text x="155" y="333">error and warn logs (Loki)</text>
+    <text x="155" y="333">recent logs (Loki)</text>
     <text x="455" y="308" font-weight="bold">Ask the LLM</text>
     <text x="820" y="285" font-weight="bold">Run the tool</text>
     <text x="820" y="309">get_service_context</text>
