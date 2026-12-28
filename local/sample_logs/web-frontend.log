@@ -1,0 +1,10 @@
+log=info msg="page loaded" page=/products load_ms=820
+log=info msg="page loaded" page=/cart load_ms=760
+log=warn msg="slow page" page=/products load_ms=5240 waiting_for=web-bff
+log=info msg="page loaded" page=/products load_ms=845
+log=error msg="request failed" page=/products url=/products service=web-bff status=504
+log=warn msg="slow page" page=/cart load_ms=5610 waiting_for=web-bff
+log=info msg="page loaded" page=/cart load_ms=790
+log=error msg="request failed" page=/cart url=/cart service=web-bff status=504
+log=info msg="files loaded from CDN" version=1.8.2 load_ms=130
+log=warn msg="slow page" page=/products load_ms=5480 waiting_for=web-bff
