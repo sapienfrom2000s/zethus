@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 600" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1f2328">
+  <title>Flow of one job in v0.2</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2328"/>
+    </marker>
+  </defs>
+  <rect width="980" height="600" fill="#ffffff"/>
+
+  <!-- the agent loop -->
+  <rect x="345" y="212" width="610" height="183" rx="12" fill="#f3f7fd" stroke="#4a78b8" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="365" y="238" fill="#2f5b98">Agent loop: at most 5 LLM calls. Every message is saved in SQLite.</text>
+
+  <!-- boxes -->
+  <g fill="#ffffff" stroke="#1f2328" stroke-width="2">
+    <rect x="30" y="35" width="170" height="85" rx="12"/>
+    <rect x="370" y="35" width="170" height="85" rx="12"/>
+    <rect x="710" y="35" width="220" height="85" rx="12"/>
+    <rect x="30" y="255" width="250" height="95" rx="12"/>
+    <rect x="370" y="255" width="170" height="95" rx="12"/>
+    <rect x="710" y="255" width="220" height="95" rx="12"/>
+    <rect x="160" y="475" width="290" height="95" rx="12" stroke="#2c7a44"/>
+    <rect x="475" y="475" width="290" height="95" rx="12" stroke="#b3382c"/>
+  </g>
+
+  <!-- box text -->
+  <g text-anchor="middle">
+    <text x="115" y="83" font-weight="bold">Alertmanager</text>
+    <text x="455" y="83" font-weight="bold">Server</text>
+    <text x="820" y="73" font-weight="bold">SQLite</text>
+    <text x="820" y="97">jobs and messages</text>
+    <text x="155" y="285" font-weight="bold">Collect the first data</text>
+    <text x="155" y="309">notes of the service (files)</text>
+    <text x="155" y="333">error and warn logs (Loki)</text>
+    <text x="455" y="308" font-weight="bold">Ask the LLM</text>
+    <text x="820" y="285" font-weight="bold">Run the tool</text>
+    <text x="820" y="309">get_service_context</text>
+    <text x="820" y="333">or query_logs</text>
+    <text x="305" y="505" font-weight="bold">Job done</text>
+    <text x="305" y="529">answer is saved and printed</text>
+    <text x="305" y="553">in the server log</text>
+    <text x="620" y="505" font-weight="bold">Job failed</text>
+    <text x="620" y="529">no valid answer in 5 LLM calls,</text>
+    <text x="620" y="553">or 2 LLM calls failed</text>
+  </g>
+
+  <!-- arrows -->
+  <g fill="none" stroke="#1f2328" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M200 62 H368"/>
+    <path d="M370 95 H202"/>
+    <path d="M540 78 H708"/>
+    <path d="M455 120 V170 H155 V253"/>
+    <path d="M280 303 H368"/>
+    <path d="M540 285 H708"/>
+    <path d="M710 322 H542"/>
+    <path d="M410 350 V473"/>
+    <path d="M510 350 V473"/>
+  </g>
+
+  <!-- arrow text -->
+  <g>
+    <text x="285" y="52" text-anchor="middle">1. alert</text>
+    <text x="285" y="117" text-anchor="middle">3. answer 202</text>
+    <text x="625" y="68" text-anchor="middle">2. save the job</text>
+    <text x="305" y="160" text-anchor="middle">4. start the job in the background</text>
+    <text x="312" y="293" text-anchor="middle">5. send</text>
+    <text x="625" y="275" text-anchor="middle">6. asks for a tool</text>
+    <text x="625" y="344" text-anchor="middle">7. tool result</text>
+    <text x="625" y="380" text-anchor="middle" fill="#2f5b98">6 and 7 can repeat</text>
+    <text x="398" y="440" text-anchor="end">8. final answer</text>
+    <text x="522" y="440">or no final answer</text>
+  </g>
+</svg>

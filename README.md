@@ -16,9 +16,9 @@ just setup   # same as `uv sync`
 just test
 ```
 
-## Flow (v0.1)
+## Flow (v0.2)
 
-![Flow of one run in v0.1](docs/images/flow-v0.1.png)
+![Flow of one job in v0.2](docs/images/flow-v0.2.svg)
 
 ## Start the server
 
