@@ -15,6 +15,7 @@ LOG_QUERY = {
     "service": "web-bff",
     "start": "2026-12-17T11:00:00Z",
     "end": "2026-12-17T12:00:00Z",
+    "grep": "timeout",
 }
 
 
@@ -40,6 +41,7 @@ def test_query_logs_returns_the_log_lines(monkeypatch: pytest.MonkeyPatch) -> No
         server.server_close()
 
     assert result["service"] == "web-bff"
+    assert result["queries"][0]["query"] == '{service="web-bff"} |= "timeout"'
     assert len(result["queries"][0]["lines"]) == 3
     assert server.last_window == ("1797505200000000000", "1797508800000000000")
 
@@ -58,9 +60,9 @@ def test_unknown_tool_returns_an_error() -> None:
     ("arguments", "error"),
     [
         ("not json", "arguments are not valid JSON"),
-        ("[]", "arguments must be exactly: service"),
-        ("{}", "arguments must be exactly: service"),
-        ('{"service": "web-bff", "query": "x"}', "arguments must be exactly: service"),
+        ("[]", "arguments must be a JSON object"),
+        ("{}", "service is missing"),
+        ('{"service": "web-bff", "query": "x"}', "unknown argument: query"),
         ('{"service": 5}', "service must be text"),
     ],
 )
@@ -75,8 +77,9 @@ def test_bad_arguments_return_an_error(arguments: str, error: str) -> None:
         ({"start": "yesterday"}, "not a time like 2026-12-28T09:00:00Z: yesterday"),
         ({"end": "2026-12-17T11:00:00Z"}, "start must be before end"),
         ({"end": "2026-12-17T10:00:00"}, "start must be before end"),
-        ({"query": "x"}, "arguments must be exactly: service, start, end"),
+        ({"grep": 5}, "grep must be text"),
+        ({"query": "x"}, "unknown argument: query"),
     ],
 )
-def test_wrong_log_query_returns_an_error(change: dict[str, str], error: str) -> None:
+def test_wrong_log_query_returns_an_error(change: dict[str, object], error: str) -> None:
     assert run("query_logs", json.dumps({**LOG_QUERY, **change})) == {"error": error}

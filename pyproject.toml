@@ -1,6 +1,6 @@
 [project]
 name = "zethus"
-version = "0.1.0"
+version = "0.2.0"
 description = "AI-native SRE agent. MVP: one webhook in, one Slack post out."
 requires-python = ">=3.11"
 dependencies = [

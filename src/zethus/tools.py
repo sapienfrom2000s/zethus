@@ -3,10 +3,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from zethus.context import fetch_context
-from zethus.queries import Window, query_logs
+from zethus.queries import LogQuery, query_logs
 
 SERVICE = {"type": "string", "description": "Service name, for example web-bff"}
 TIME = {"type": "string", "description": "Time in UTC, for example 2026-12-28T09:00:00Z"}
+GREP = {
+    "type": "string",
+    "description": "Get only lines with this exact text, for example log=error or timeout."
+    " It is not a pattern. Leave it out to get all lines.",
+}
 
 SUBMIT_ANALYSIS: dict[str, object] = {
     "type": "function",
@@ -63,7 +68,7 @@ TOOLS: list[dict[str, object]] = [
             " Error lines have log=error, warning lines log=warn, normal lines log=info.",
             "parameters": {
                 "type": "object",
-                "properties": {"service": SERVICE, "start": TIME, "end": TIME},
+                "properties": {"service": SERVICE, "start": TIME, "end": TIME, "grep": GREP},
                 "required": ["service", "start", "end"],
                 "additionalProperties": False,
             },
@@ -77,12 +82,10 @@ async def run_tool(name: str, arguments: str, data_dir: Path) -> str:
     try:
         result: object
         if name == "get_service_context":
-            values = _read_arguments(arguments, ["service"])
+            values = _read_arguments(arguments, required=["service"], optional=[])
             result = fetch_context(values["service"], data_dir)
         elif name == "query_logs":
-            values = _read_arguments(arguments, ["service", "start", "end"])
-            window = _read_window(values["start"], values["end"])
-            result = await query_logs(values["service"], data_dir, window)
+            result = await query_logs(_read_log_query(arguments), data_dir)
         else:
             raise ValueError(f"unknown tool: {name}")
     except ValueError as error:
@@ -90,24 +93,31 @@ async def run_tool(name: str, arguments: str, data_dir: Path) -> str:
     return json.dumps(result)
 
 
-def _read_arguments(arguments: str, names: list[str]) -> dict[str, str]:
+def _read_arguments(arguments: str, required: list[str], optional: list[str]) -> dict[str, str]:
     try:
         values = json.loads(arguments)
     except ValueError:
         raise ValueError("arguments are not valid JSON") from None
-    if not isinstance(values, dict) or set(values) != set(names):
-        raise ValueError("arguments must be exactly: " + ", ".join(names))
-    for name in names:
-        if not isinstance(values[name], str):
+    if not isinstance(values, dict):
+        raise ValueError("arguments must be a JSON object")
+    for name in required:
+        if name not in values:
+            raise ValueError(f"{name} is missing")
+    for name, value in values.items():
+        if name not in required + optional:
+            raise ValueError(f"unknown argument: {name}")
+        if not isinstance(value, str):
             raise ValueError(f"{name} must be text")
     return values
 
 
-def _read_window(start: str, end: str) -> Window:
-    window = Window(_read_time(start), _read_time(end))
-    if window.start >= window.end:
+def _read_log_query(arguments: str) -> LogQuery:
+    values = _read_arguments(arguments, required=["service", "start", "end"], optional=["grep"])
+    start = _read_time(values["start"])
+    end = _read_time(values["end"])
+    if start >= end:
         raise ValueError("start must be before end")
-    return window
+    return LogQuery(values["service"], start, end, values.get("grep", ""))
 
 
 def _read_time(text: str) -> datetime:
