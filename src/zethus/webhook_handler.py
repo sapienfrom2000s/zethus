@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import secrets
+import sqlite3
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -11,7 +12,7 @@ from typing import Any
 from zethus.alertmanager.alerts import InvalidPayload
 from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.analysis import analyze
-from zethus.db import RUNNING, Jobs
+from zethus.db import RUNNING, Jobs, Messages
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ Send = Callable[[Message], Awaitable[None]]
 @dataclass
 class WebhookHandler:
     jobs: Jobs
+    connection: sqlite3.Connection
     webhook_token: str | None = field(default=None, repr=False)
     dedup_window: timedelta = timedelta(minutes=DEFAULT_DEDUP_MINUTES)
     data_dir: Path = Path("data")
@@ -83,16 +85,17 @@ class WebhookHandler:
         alert = self.jobs.get_alert(job_id)
         log.info("job %d started: %s", job_id, alert.get("service"))
         try:
-            result = await analyze(alert, self.data_dir)
+            messages = Messages(self.connection, job_id)
+            result = await analyze(alert, self.data_dir, messages)
         except Exception as error:
             log.exception("job %d failed", job_id)
-            self.jobs.mark_failed(job_id, f"{type(error).__name__}: {error}")
+            self.jobs.mark_job_failed(job_id, f"{type(error).__name__}: {error}", "error")
             return
         if result["reply"] is None:
             log.error("job %d failed: %s", job_id, result["error"])
-            self.jobs.mark_failed(job_id, result["error"], result["prompt"])
+            self.jobs.mark_job_failed(job_id, result["error"], result["stop_reason"])
             return
-        self.jobs.save_result(job_id, result["prompt"], json.dumps(result["reply"]))
+        self.jobs.save_job_result(job_id, json.dumps(result["reply"]), result["stop_reason"])
         log.info("job %d done\n%s", job_id, reply_text(alert, result["reply"]))
 
     def _authorized(self, scope: Scope) -> bool:

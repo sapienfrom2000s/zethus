@@ -1,5 +1,6 @@
 import asyncio
 import json
+import sqlite3
 import threading
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -8,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from zethus.db import Messages, open_db
 from zethus.llm import (
     LAST_TURN,
     MAX_TURNS,
@@ -86,9 +88,18 @@ def stop(server: FakeLLM) -> None:
     server.server_close()
 
 
-def ask(context: object = None) -> LLMResult:
+def ask(context: object = None, connection: sqlite3.Connection | None = None) -> LLMResult:
+    if connection is None:
+        connection = open_db(":memory:")
     prompt = build_prompt(ALERT, context, {"queries": []})
-    return asyncio.run(ask_llm(prompt, DATA_DIR, NOW))
+    return asyncio.run(ask_llm(prompt, DATA_DIR, NOW, Messages(connection, 1)))
+
+
+def saved_messages(connection: sqlite3.Connection) -> list[tuple[int, dict[str, Any]]]:
+    saved = []
+    for turn, content in connection.execute("SELECT turn, content FROM messages ORDER BY id"):
+        saved.append((turn, json.loads(content)))
+    return saved
 
 
 def context_calls(*services: str) -> dict[str, Any]:
@@ -132,10 +143,11 @@ def test_sends_the_prompt_with_the_key_and_the_model(
     assert request["authorization"] == "Bearer test-key"
     assert request["headers"]["x-opencode-session"]
     assert request["body"]["model"] == "test-model"
-    assert request["body"]["messages"] == [{"role": "user", "content": result["prompt"]}]
+    (message,) = request["body"]["messages"]
+    assert message["role"] == "user"
     assert result["stop_reason"] == "answered"
-    assert "note one" in result["prompt"]
-    assert "HighErrorRate" in result["prompt"]
+    assert "note one" in message["content"]
+    assert "HighErrorRate" in message["content"]
 
 
 def test_sends_the_tools_and_returns_the_tool_calls(
@@ -175,7 +187,7 @@ def test_tool_results_go_back_to_the_llm_and_then_it_answers(
     assert result["reply"] == GOOD_REPLY
     assert result["stop_reason"] == "answered"
     prompt, sent_back, good, bad = server.requests[1]["body"]["messages"]
-    assert prompt == {"role": "user", "content": result["prompt"]}
+    assert prompt["role"] == "user"
     assert sent_back == asks
     assert good["role"] == bad["role"] == "tool"
     assert good["tool_call_id"] == "call_web-frontend"
@@ -280,6 +292,46 @@ def test_only_wrong_answers_fail_the_job(llm_env: None, monkeypatch: pytest.Monk
 
     assert result["reply"] is None
     assert result["stop_reason"] == "turn_limit"
+
+
+def test_saves_what_the_llm_saw_and_said(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    connection = open_db(":memory:")
+    server = start([context_calls("web-bff", "web-frontend"), "just text", submit(GOOD_REPLY)])
+    monkeypatch.setenv("LLM_BASE_URL", server.url)
+    try:
+        ask(connection=connection)
+    finally:
+        stop(server)
+
+    saved = saved_messages(connection)
+    assert [(turn, message["role"]) for turn, message in saved] == [
+        (1, "user"),
+        (1, "assistant"),
+        (1, "tool"),
+        (1, "tool"),
+        (2, "assistant"),
+        (2, "user"),
+        (3, "assistant"),
+    ]
+    messages = [message for _, message in saved]
+    assert server.requests[-1]["body"]["messages"] == messages[:-1]
+
+
+def test_failed_calls_are_saved_but_not_sent(
+    llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    connection = open_db(":memory:")
+    server = start([{"content": None}, submit(GOOD_REPLY)])
+    monkeypatch.setenv("LLM_BASE_URL", server.url)
+    try:
+        ask(connection=connection)
+    finally:
+        stop(server)
+
+    saved = [message for _, message in saved_messages(connection)]
+    assert [message["role"] for message in saved] == ["user", "error", "assistant"]
+    assert saved[1]["content"].startswith("LLM call failed")
+    assert server.requests[1]["body"]["messages"] == [saved[0]]
 
 
 def test_unreachable_llm_fails_the_job(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
