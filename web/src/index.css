@@ -1,0 +1,29 @@
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./assets/jetbrains-mono.woff2') format('woff2');
+  font-weight: 100 800;
+}
+
+:root {
+  --background: #1f1e1c;
+  --row-hover: #2a2825;
+  --line: #38352f;
+  --text: #ece7dd;
+  --text-dim: #a8a092;
+  --accent: #f2705c;
+  --text-on-accent: #1d1a17;
+  --page-side: clamp(16px, 3vw, 36px);
+
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding: 0 var(--page-side) 32px;
+  background: var(--background);
+  color: var(--text);
+  font:
+    400 14px/1.6 'JetBrains Mono',
+    Menlo,
+    monospace;
+}

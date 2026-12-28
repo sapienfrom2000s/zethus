@@ -66,3 +66,25 @@ Docker, and an [OpenCode](https://opencode.ai) API key.
    ```
 
 The analysis comes in the server log after some seconds.
+
+## Front end
+
+The front end is in `web/`. You need [Node.js](https://nodejs.org) 24.
+
+```bash
+just web-setup
+just web
+```
+
+Then open http://localhost:5173.
+
+Checks:
+
+| Command | What it does |
+|---|---|
+| `just web-format` | Formats the code with Prettier |
+| `just web-check` | Checks format, lint and types, and runs the unit tests |
+| `just web-test-browser` | Builds the front end and tests it in Chrome (Chrome must be installed) |
+
+`just web-setup` also turns on a git hook. It runs the same checks as `just web-check`
+before a commit that changes `web/`.

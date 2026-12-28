@@ -18,3 +18,7 @@ dist/
 # Data stores (created at runtime, not committed)
 *.sqlite3
 *.db
+
+# Front end packages
+node_modules/
+test-results/
