@@ -30,6 +30,9 @@ def test_unknown_service_is_rejected():
         fetch_context("no-such-service", DATA_DIR)
 
 
-def test_infrastructure_is_not_a_service():
-    with pytest.raises(ValueError, match="unknown service"):
-        fetch_context("postgres", DATA_DIR)
+def test_returns_notes_for_infrastructure():
+    bundle = fetch_context("postgres", DATA_DIR)
+
+    assert bundle["service"] == "postgres"
+    assert bundle["notes"]
+    assert bundle["depends_on"] == []

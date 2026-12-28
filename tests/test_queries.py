@@ -89,6 +89,14 @@ def test_uses_the_service_name_in_the_query(loki: FakeLoki) -> None:
     assert bundle["queries"][0]["query"] == '{service="web-frontend"} |~ "log=(error|warn)"'
 
 
+def test_asks_for_the_logs_of_infrastructure(loki: FakeLoki) -> None:
+    bundle = asyncio.run(query_logs("postgres", DATA_DIR, NOW, loki.url))
+
+    assert bundle["service"] == "postgres"
+    assert bundle["queries"][0]["query"] == '{service="postgres"} |~ "log=(error|warn)"'
+    assert len(bundle["queries"][0]["lines"]) == 3
+
+
 def test_asks_loki_for_50_lines_only(loki: FakeLoki) -> None:
     loki.line_count = 500
 

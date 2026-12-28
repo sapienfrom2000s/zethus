@@ -43,10 +43,9 @@ The LLM cannot write the log query or pick the time range. The code checks the
 service name against `data/graph.json` before it runs anything. An unknown
 service, an unknown tool or any extra field returns an error to the LLM.
 
-So the LLM can read the notes and logs of any node of kind `service` in
-`graph.json`, not only the one in the alert. Databases and caches such as
-`postgres` and `redis` have another kind, and are rejected for now. The code
-stops the run after 5 LLM calls.
+So the LLM can read the notes and logs of everything in `graph.json`, also
+`postgres` and `redis`, not only the service in the alert. The code stops the
+run after 5 LLM calls.
 
 ## Fake instructions in the data (prompt injection)
 

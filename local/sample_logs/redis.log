@@ -1,0 +1,10 @@
+log=info msg="copy found" key=products
+log=info msg="copy found" key=cart
+log=warn msg="memory almost full" used_mb=241 max_mb=256
+log=warn msg="old copies removed to free memory" removed=1240
+log=info msg="copy not found" key=products
+log=info msg="copy saved" key=products
+log=error msg="copy not saved, memory full" key=cart used_mb=256 max_mb=256
+log=info msg="copy found" key=products
+log=warn msg="old copies removed to free memory" removed=980
+log=info msg="copy not found" key=cart
