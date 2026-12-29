@@ -9,6 +9,9 @@ run:
 serve host="127.0.0.1" port="8080":
     uv run uvicorn zethus.app:app --host {{host}} --port {{port}}
 
+add-user email:
+    uv run python -m zethus.add_user {{email}}
+
 test:
     uv run python -m pytest
 

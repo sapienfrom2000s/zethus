@@ -1,15 +1,20 @@
 import sqlite3
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from zethus import jobs_api, webhook
+from zethus import jobs_api, login, webhook
 from zethus.db import Jobs
+from zethus.login import SESSION_COOKIE
+from zethus.users import Users
 
 DEFAULT_DEDUP_MINUTES = 15
+
+# Every other route needs sign in. The webhook has its own token check.
+PUBLIC_PATHS = ["/api/login", "/api/logout", "/webhook/alertmanager"]
 
 
 def create_app(
@@ -21,6 +26,7 @@ def create_app(
     app = FastAPI(
         openapi_url=None,  # no public /docs page
         redirect_slashes=False,
+        dependencies=[Depends(check_sign_in)],
         exception_handlers={HTTPException: send_error},
     )
     app.state.jobs = Jobs(connection)
@@ -29,8 +35,20 @@ def create_app(
     app.state.dedup_window = dedup_window
     app.state.data_dir = data_dir
     app.include_router(jobs_api.router)
+    app.include_router(login.router)
     app.include_router(webhook.router)
     return app
+
+
+async def check_sign_in(request: Request) -> None:
+    if request.url.path in PUBLIC_PATHS:
+        return
+    users = Users(request.app.state.connection)
+    token = request.cookies.get(SESSION_COOKIE, "")
+    email = users.get_session_email(token, datetime.now(UTC))
+    if email is None:
+        raise HTTPException(401, "sign in first")
+    request.state.email = email
 
 
 async def send_error(request: Request, error: HTTPException) -> JSONResponse:

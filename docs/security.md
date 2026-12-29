@@ -68,6 +68,21 @@ achieve:
 - the `messages` table stores what the agent read — attempts are visible afterwards
 - log text is quoted in the reply, never shown as the agent's own words
 
+## Login
+
+A person must sign in with an email and a password to read the jobs. An admin
+adds each user with `just add-user`. There is no sign-up page.
+
+- The database has only a hash of each password (scrypt, with a random salt). A
+  hash cannot be turned back into the password.
+- After sign-in, the browser gets a random token in a cookie. It works for 7
+  days, or until the person signs out. The database has only a hash of it.
+- The server checks this token before every route, also a new one. Only the
+  paths in `PUBLIC_PATHS` in `server.py` skip this check: sign in, sign out and
+  the webhook. The webhook has its own token.
+- All users can see all jobs. There are no roles.
+- There is no limit on how many passwords a person can try.
+
 ## Credentials
 
 Never in Git. Read from environment variables at startup (a `.env` file on

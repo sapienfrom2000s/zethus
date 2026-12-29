@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from zethus.alertmanager.alerts import Alert
+from zethus.users import USERS_SCHEMA
 
 PENDING = "pending"
 RUNNING = "running"
@@ -181,7 +182,7 @@ class Messages:
 
 def open_db(path: str) -> sqlite3.Connection:
     connection = sqlite3.connect(path)
-    connection.executescript(SCHEMA)
+    connection.executescript(SCHEMA + USERS_SCHEMA)
     _add_new_columns(connection)
     return connection
 

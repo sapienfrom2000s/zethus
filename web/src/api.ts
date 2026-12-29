@@ -65,3 +65,39 @@ export async function fetchJob(id: string): Promise<JobDetails | null> {
   }
   return response.json()
 }
+
+// Gives null when nobody is signed in.
+export async function fetchSignedInEmail(): Promise<string | null> {
+  const response = await fetch('/api/me')
+  if (response.status === 401) {
+    return null
+  }
+  if (!response.ok) {
+    throw new Error(`the server answered ${response.status}`)
+  }
+  const body = await response.json()
+  return body.email
+}
+
+// Gives false when the email or the password is wrong.
+export async function login(email: string, password: string): Promise<boolean> {
+  const response = await fetch('/api/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  if (response.status === 401) {
+    return false
+  }
+  if (!response.ok) {
+    throw new Error(`the server answered ${response.status}`)
+  }
+  return true
+}
+
+export async function logout(): Promise<void> {
+  const response = await fetch('/api/logout', { method: 'POST' })
+  if (!response.ok) {
+    throw new Error(`the server answered ${response.status}`)
+  }
+}

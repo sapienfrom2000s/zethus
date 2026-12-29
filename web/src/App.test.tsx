@@ -19,13 +19,18 @@ function job(id: number, status: string, alertName = 'HighErrorRate') {
 }
 
 function serverAnswers(body: object, status = 200) {
-  vi.stubGlobal('fetch', async () => Response.json(body, { status }))
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url === '/api/me') {
+      return Response.json({ email: 'asha@example.com' })
+    }
+    return Response.json(body, { status })
+  })
 }
 
 test('shows the name', async () => {
   serverAnswers({ jobs: [] })
   render(<App />)
-  expect(screen.getByRole('banner').textContent).toBe('zethus')
+  screen.getByText('zethus')
   await screen.findByText('No jobs yet.')
 })
 

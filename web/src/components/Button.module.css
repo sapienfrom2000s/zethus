@@ -1,0 +1,10 @@
+.button {
+  padding: 8px 12px;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: var(--text-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
