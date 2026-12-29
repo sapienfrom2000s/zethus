@@ -1,13 +1,13 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from fastapi import APIRouter, FastAPI
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
-from zethus.db import open_db
 from zethus.server import create_app
 from zethus.users import SESSION_TIME, Users, hash_password
 
@@ -16,10 +16,9 @@ PASSWORD = "a long password"
 
 
 @pytest.fixture
-def app(tmp_path: Path) -> FastAPI:
-    connection = open_db(str(tmp_path / "test.sqlite3"))
-    Users(connection).add(EMAIL, hash_password(PASSWORD))
-    return create_app(connection)
+def app(engine: AsyncEngine) -> FastAPI:
+    asyncio.run(Users(engine).add(EMAIL, hash_password(PASSWORD)))
+    return create_app(engine)
 
 
 def request(
@@ -97,18 +96,26 @@ def test_old_cookie_does_not_work_after_sign_out(app: FastAPI) -> None:
 
 
 def test_session_ends_after_seven_days(app: FastAPI) -> None:
-    users = Users(app.state.connection)
+    users = Users(app.state.engine)
     now = datetime(2026, 12, 3, tzinfo=UTC)
-    token = users.start_session(EMAIL, now)
+    token = asyncio.run(users.start_session(EMAIL, now))
 
-    assert users.get_session_email(token, now + SESSION_TIME - timedelta(seconds=1)) == EMAIL
-    assert users.get_session_email(token, now + SESSION_TIME) is None
+    just_before = now + SESSION_TIME - timedelta(seconds=1)
+    assert asyncio.run(users.get_session_email(token, just_before)) == EMAIL
+    assert asyncio.run(users.get_session_email(token, now + SESSION_TIME)) is None
+
+
+async def dump_users_and_sessions(engine: AsyncEngine) -> str:
+    async with engine.begin() as conn:
+        users = await conn.execute(text("SELECT * FROM users"))
+        sessions = await conn.execute(text("SELECT * FROM sessions"))
+        return f"{users.all()} {sessions.all()}"
 
 
 def test_database_has_no_password_and_no_token(app: FastAPI) -> None:
     token = sign_in(app)[1].split(";")[0].split("=")[1]
 
-    dump = "\n".join(app.state.connection.iterdump())
+    dump = asyncio.run(dump_users_and_sessions(app.state.engine))
 
     assert EMAIL in dump
     assert PASSWORD not in dump
@@ -116,4 +123,4 @@ def test_database_has_no_password_and_no_token(app: FastAPI) -> None:
 
 
 def test_same_email_cannot_be_added_twice(app: FastAPI) -> None:
-    assert not Users(app.state.connection).add(EMAIL.upper(), "hash")
+    assert not asyncio.run(Users(app.state.engine).add(EMAIL.upper(), "hash"))

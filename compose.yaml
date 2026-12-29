@@ -1,4 +1,3 @@
-# Start with: just stream-logs
 services:
   loki:
     image: grafana/loki:3.5.0
@@ -7,3 +6,11 @@ services:
     command: -config.file=/etc/loki/local-config.yaml
     volumes:
       - ./local/loki-config.yaml:/etc/loki/local-config.yaml:ro
+  postgres:
+    image: postgres:18
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: zethus
+      POSTGRES_PASSWORD: zethus
+      POSTGRES_DB: zethus

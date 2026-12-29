@@ -8,6 +8,15 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_USER: zethus
+          POSTGRES_PASSWORD: zethus
+          POSTGRES_DB: zethus
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
@@ -18,6 +27,8 @@ jobs:
       - run: just lint
       - run: just typecheck
       - run: just test
+        env:
+          ZETHUS_TEST_DATABASE_URL: postgresql+psycopg://zethus:zethus@localhost:5432/zethus
 
   web:
     runs-on: ubuntu-latest

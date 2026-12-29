@@ -1,7 +1,9 @@
 import json
-import sqlite3
 from datetime import datetime, timedelta
 from typing import Any
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.alertmanager.alerts import Alert
 
@@ -12,55 +14,65 @@ FAILED = "failed"
 
 
 class Jobs:
-    def __init__(self, connection: sqlite3.Connection) -> None:
-        self._conn = connection
+    def __init__(self, engine: AsyncEngine) -> None:
+        self._engine = engine
 
-    def insert_pending(self, alert: Alert, now: datetime, window: timedelta) -> int | None:
-        since = (now - window).isoformat()
-        duplicate = self._conn.execute(
-            "SELECT 1 FROM jobs WHERE dedup_key = ? AND received_at >= ? LIMIT 1",
-            (alert.dedup_key(), since),
-        ).fetchone()
-        if duplicate is not None:
-            return None
-        cursor = self._conn.execute(
-            "INSERT INTO jobs (status, dedup_key, alert, raw_payload, received_at)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (
-                PENDING,
-                alert.dedup_key(),
-                json.dumps(alert.to_json()),
-                json.dumps(alert.raw),
-                now.isoformat(),
-            ),
-        )
-        self._conn.commit()
-        job_id = cursor.lastrowid
-        assert job_id is not None
-        return job_id
+    async def insert_pending(self, alert: Alert, now: datetime, window: timedelta) -> int | None:
+        """Return None when the same alert already came within the window."""
+        values = {
+            "status": PENDING,
+            "key": alert.dedup_key(),
+            "alert": json.dumps(alert.to_json()),
+            "raw": json.dumps(alert.raw),
+            "now": now.isoformat(),
+            "since": (now - window).isoformat(),
+        }
+        async with self._engine.begin() as conn:
+            # Two Zethus servers can get the same alert at the same time. The second one waits
+            # here until the first one has added its job. SQLite does not need this lock.
+            if conn.dialect.name == "postgresql":
+                lock = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                await conn.execute(lock, {"key": alert.dedup_key()})
+            result = await conn.execute(
+                text(
+                    "INSERT INTO jobs (status, dedup_key, alert, raw_payload, received_at)"
+                    " SELECT :status, :key, :alert, :raw, :now WHERE NOT EXISTS"
+                    " (SELECT 1 FROM jobs WHERE dedup_key = :key AND received_at >= :since)"
+                    " RETURNING id"
+                ),
+                values,
+            )
+            row = result.first()
+        return int(row.id) if row else None
 
-    def pending_ids(self) -> list[int]:
-        rows = self._conn.execute("SELECT id FROM jobs WHERE status = ? ORDER BY id", (PENDING,))
-        return [int(row[0]) for row in rows]
+    async def take_pending(self) -> list[int]:
+        """Mark all pending jobs as running, and return their ids."""
+        async with self._engine.begin() as conn:
+            rows = await conn.execute(
+                text("UPDATE jobs SET status = :running WHERE status = :pending RETURNING id"),
+                {"running": RUNNING, "pending": PENDING},
+            )
+            return sorted(int(row.id) for row in rows)
 
-    def set_status(self, job_id: int, status: str) -> None:
-        self._conn.execute("UPDATE jobs SET status = ? WHERE id = ?", (status, job_id))
-        self._conn.commit()
-
-    def get_alert(self, job_id: int) -> dict[str, str]:
-        row = self._conn.execute("SELECT alert FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    async def get_alert(self, job_id: int) -> dict[str, str]:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                text("SELECT alert FROM jobs WHERE id = :id"), {"id": job_id}
+            )
+            row = result.first()
         if row is None:
             raise ValueError(f"no job with id {job_id}")
-        alert = json.loads(row[0])
+        alert = json.loads(row.alert)
         if not isinstance(alert, dict):
             raise ValueError(f"job {job_id} has a bad alert")
         return alert
 
-    def list_jobs(self) -> list[dict[str, Any]]:
+    async def list_jobs(self) -> list[dict[str, Any]]:
         """All jobs, newest first."""
-        rows = self._conn.execute(
-            "SELECT id, received_at, status, alert FROM jobs ORDER BY id DESC"
-        )
+        async with self._engine.begin() as conn:
+            rows = await conn.execute(
+                text("SELECT id, received_at, status, alert FROM jobs ORDER BY id DESC")
+            )
         jobs = []
         for job_id, received_at, status, alert_json in rows:
             alert = json.loads(alert_json)
@@ -76,11 +88,16 @@ class Jobs:
             )
         return jobs
 
-    def get_job(self, job_id: int) -> dict[str, Any] | None:
-        row = self._conn.execute(
-            "SELECT received_at, status, alert, reply, stop_reason FROM jobs WHERE id = ?",
-            (job_id,),
-        ).fetchone()
+    async def get_job(self, job_id: int) -> dict[str, Any] | None:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                text(
+                    "SELECT received_at, status, alert, reply, stop_reason"
+                    " FROM jobs WHERE id = :id"
+                ),
+                {"id": job_id},
+            )
+            row = result.first()
         if row is None:
             return None
         received_at, status, alert, reply, stop_reason = row
@@ -93,20 +110,18 @@ class Jobs:
             "stop_reason": stop_reason,
         }
 
-    def save_job_result(self, job_id: int, reply: str, stop_reason: str) -> None:
-        self._conn.execute(
-            "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
-            (DONE, reply, stop_reason, job_id),
-        )
-        self._conn.commit()
+    async def save_job_result(self, job_id: int, reply: str, stop_reason: str) -> None:
+        await self._end_job(job_id, DONE, reply, stop_reason)
 
-    def mark_job_failed(self, job_id: int, error: str, stop_reason: str) -> None:
-        self._conn.execute(
-            "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
-            (FAILED, json.dumps({"error": error}), stop_reason, job_id),
-        )
-        self._conn.commit()
+    async def mark_job_failed(self, job_id: int, error: str, stop_reason: str) -> None:
+        await self._end_job(job_id, FAILED, json.dumps({"error": error}), stop_reason)
 
-    def count(self) -> int:
-        row = self._conn.execute("SELECT COUNT(*) FROM jobs").fetchone()
-        return int(row[0])
+    async def _end_job(self, job_id: int, status: str, reply: str, stop_reason: str) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                text(
+                    "UPDATE jobs SET status = :status, reply = :reply, stop_reason = :stop_reason"
+                    " WHERE id = :id"
+                ),
+                {"status": status, "reply": reply, "stop_reason": stop_reason, "id": job_id},
+            )

@@ -22,9 +22,8 @@ def from_env() -> FastAPI:
     minutes = int(os.environ.get("ZETHUS_DEDUP_MINUTES", DEFAULT_DEDUP_MINUTES))
     if minutes <= 0:
         raise SystemExit("ZETHUS_DEDUP_MINUTES must be a positive whole number")
-    connection = open_db(os.environ.get("ZETHUS_DB_PATH", "zethus.sqlite3"))
     data_dir = Path(os.environ.get("ZETHUS_DATA_DIR", "data"))
-    return create_app(connection, token, timedelta(minutes=minutes), data_dir)
+    return create_app(open_db(), token, timedelta(minutes=minutes), data_dir)
 
 
 app = from_env()

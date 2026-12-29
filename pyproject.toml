@@ -4,8 +4,12 @@ version = "0.2.0"
 description = "AI-native SRE agent. MVP: one webhook in, one Slack post out."
 requires-python = ">=3.11"
 dependencies = [
+    "aiosqlite>=0.22.1",
+    "alembic>=1.20.1",
     "fastapi>=0.170.1",
     "httpx>=0.29.0",
+    "psycopg[binary]>=3.3.11",
+    "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn>=0.55.0",
 ]
 
@@ -23,6 +27,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.alembic]
+script_location = "%(here)s/migrations"
 
 [tool.ruff]
 line-length = 100

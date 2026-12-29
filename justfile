@@ -12,12 +12,20 @@ serve host="127.0.0.1" port="8080":
 add-user email:
     uv run python -m zethus.add_user {{email}}
 
+# Creates the tables, or changes them to the newest version.
+migrate:
+    uv run alembic upgrade head
+
+# Makes an empty migration file. Example: just new-migration 0002 "Add tenants"
+new-migration number message:
+    uv run alembic revision --rev-id {{number}} -m "{{message}}"
+
 test:
     uv run python -m pytest
 
 # ruff has no rule for file length, so awk checks that no file in src is over 200 lines.
 lint:
-    uv run python -m ruff check src tests checks
+    uv run python -m ruff check src tests checks migrations
     uv run python checks/functions.py
     @awk 'FNR == 201 { print FILENAME ": more than 200 lines"; bad = 1 } END { exit bad }' $(find src -name '*.py')
 
@@ -29,11 +37,14 @@ eval:
 
 # Starts local Loki, then keeps adding sample log lines. Runs until Ctrl+C.
 stream-logs:
-    docker compose up -d
+    docker compose up -d loki
     uv run python local/stream_sample_logs.py
 
+postgres:
+    docker compose up -d postgres
+
 loki-stop:
-    docker compose down
+    docker compose rm --stop --force loki
 
 # Unless we point git to .githooks, the pre-commit hook will not run when you commit.
 web-setup:

@@ -134,39 +134,39 @@ def check_reply(text: str) -> dict[str, object] | None:
 
 async def ask_llm(prompt: str, data_dir: Path, messages: Messages) -> LLMResult:
     history: list[dict[str, Any]] = []
-    _add_message(history, {"role": "user", "content": prompt}, 1, messages)
+    await _add_message(history, {"role": "user", "content": prompt}, 1, messages)
     failures = 0
     for turn in range(1, MAX_TURNS + 1):
         tools = TOOLS
         # Last turn: the LLM can only give the final answer.
         if turn == MAX_TURNS:
             tools = [SUBMIT_ANALYSIS]
-            _add_message(history, {"role": "user", "content": LAST_TURN}, turn, messages)
+            await _add_message(history, {"role": "user", "content": LAST_TURN}, turn, messages)
         # Every turn: call the LLM, then stop or send back the tool results.
         try:
             answer = await call_llm(history, tools)
         except LLM_ERRORS as e:
             failures += 1
             error = f"LLM call failed: {e}"
-            messages.add_message(turn, {"role": "error", "content": error})
+            await messages.add_message(turn, {"role": "error", "content": error})
             if failures == MAX_FAILURES:
                 return {"reply": None, "error": error, "stop_reason": "error"}
             continue
-        _add_message(history, answer["raw"], turn, messages)
+        await _add_message(history, answer["raw"], turn, messages)
         final_answer = _find_final_answer(answer["tool_calls"])
         if final_answer:
             return {"reply": final_answer, "error": "", "stop_reason": "answered"}
         for message in await _run_tools(turn, answer["tool_calls"], data_dir):
-            _add_message(history, message, turn, messages)
+            await _add_message(history, message, turn, messages)
     error = f"no final answer in {MAX_TURNS} turns"
     return {"reply": None, "error": error, "stop_reason": "turn_limit"}
 
 
-def _add_message(
+async def _add_message(
     history: list[dict[str, Any]], message: dict[str, Any], turn: int, messages: Messages
 ) -> None:
     history.append(message)
-    messages.add_message(turn, message)
+    await messages.add_message(turn, message)
 
 
 def _find_final_answer(tool_calls: list[ToolCall]) -> dict[str, object] | None:
