@@ -92,9 +92,14 @@ just web
 Keep `just serve` running in another terminal, because the page gets the jobs from
 it. Then open http://localhost:5173.
 
-**There is no login.** Anyone who can reach the server can see all jobs and their
-log lines. So the server must be reachable only from your machine or a private network. `just serve`
-listens only on your machine by default.
+You must sign in to see the jobs. There is no sign-up page. Add a user with this
+command. It asks for a password:
+
+```bash
+just add-user <email>
+```
+
+`just serve` listens only on your machine by default.
 
 Checks:
 

@@ -13,7 +13,12 @@ afterEach(() => {
 
 function open(path: string, body: object, status = 200) {
   window.history.pushState({}, '', path)
-  const fetch = vi.fn(async () => Response.json(body, { status }))
+  const fetch = vi.fn(async (url: string) => {
+    if (url === '/api/me') {
+      return Response.json({ email: 'asha@example.com' })
+    }
+    return Response.json(body, { status })
+  })
   vi.stubGlobal('fetch', fetch)
   return { fetch, ...render(<App />) }
 }
@@ -111,7 +116,7 @@ test('shows a 404 page for a job that does not exist', async () => {
   await screen.findByRole('heading', { name: '404: not found' })
 })
 
-test('shows a 404 page for an unknown path', () => {
+test('shows a 404 page for an unknown path', async () => {
   open('/nothing', {})
-  screen.getByRole('heading', { name: '404: not found' })
+  await screen.findByRole('heading', { name: '404: not found' })
 })
