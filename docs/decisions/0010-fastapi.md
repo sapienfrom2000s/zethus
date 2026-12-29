@@ -27,8 +27,7 @@ Approach 2.
 
 - We use FastAPI only for routes, and for checks that run before a route. The
   agent loop, tools, log queries and database code do not use it.
-- Routes are `async`. FastAPI runs other functions in a different thread, but
-  the SQLite connection works only in the thread that opened it.
+- Routes are `async`, because the database calls are `async`.
 - The `/docs` page is off, because anyone who can reach the server could open
   it.
 

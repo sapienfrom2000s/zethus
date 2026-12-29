@@ -8,7 +8,7 @@ from zethus.db import Jobs
 log = logging.getLogger(__name__)
 
 
-def handler(
+async def handler(
     payload: object,
     jobs: Jobs,
     dedup_window: timedelta,
@@ -18,7 +18,7 @@ def handler(
     alerts = normalize_alert(payload)
     response = {"accepted": 0, "duplicates": 0}
     for alert in alerts:
-        job_id = jobs.insert_pending(alert, now, dedup_window)
+        job_id = await jobs.insert_pending(alert, now, dedup_window)
         if job_id is None:
             response["duplicates"] += 1
             log.info("duplicate alert, no new job: %s", alert.dedup_key())

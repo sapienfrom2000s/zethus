@@ -1,22 +1,11 @@
 import hashlib
 import secrets
-import sqlite3
 from datetime import datetime, timedelta
 
-SESSION_TIME = timedelta(days=7)
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
-USERS_SCHEMA = """
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY,
-    email TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS sessions (
-    token_hash TEXT PRIMARY KEY,
-    user_id INTEGER NOT NULL REFERENCES users (id),
-    expires_at TEXT NOT NULL
-);
-"""
+SESSION_TIME = timedelta(days=7)
 
 
 def hash_password(password: str) -> str:
@@ -47,47 +36,65 @@ def _token_hash(token: str) -> str:
 
 
 class Users:
-    def __init__(self, connection: sqlite3.Connection) -> None:
-        self._conn = connection
+    def __init__(self, engine: AsyncEngine) -> None:
+        self._engine = engine
 
-    def add(self, email: str, password_hash: str) -> bool:
+    async def add(self, email: str, password_hash: str) -> bool:
         """Return False when there is already a user with this email."""
-        try:
-            self._conn.execute(
-                "INSERT INTO users (email, password_hash) VALUES (?, ?)",
-                (clean_email(email), password_hash),
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                text(
+                    "INSERT INTO users (email, password_hash) VALUES (:email, :password_hash)"
+                    " ON CONFLICT DO NOTHING RETURNING id"
+                ),
+                {"email": clean_email(email), "password_hash": password_hash},
             )
-        except sqlite3.IntegrityError:
-            return False
-        self._conn.commit()
-        return True
+            return result.first() is not None
 
-    def get_password_hash(self, email: str) -> str:
-        row = self._conn.execute(
-            "SELECT password_hash FROM users WHERE email = ?", (clean_email(email),)
-        ).fetchone()
-        return str(row[0]) if row else NO_USER_HASH
+    async def get_password_hash(self, email: str) -> str:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                text("SELECT password_hash FROM users WHERE email = :email"),
+                {"email": clean_email(email)},
+            )
+            row = result.first()
+        return str(row.password_hash) if row else NO_USER_HASH
 
-    def start_session(self, email: str, now: datetime) -> str:
+    async def start_session(self, email: str, now: datetime) -> str:
         """Return the token that the browser sends back in a cookie."""
         token = secrets.token_urlsafe(32)
-        self._conn.execute("DELETE FROM sessions WHERE expires_at <= ?", (now.isoformat(),))
-        self._conn.execute(
-            "INSERT INTO sessions (token_hash, user_id, expires_at)"
-            " SELECT ?, id, ? FROM users WHERE email = ?",
-            (_token_hash(token), (now + SESSION_TIME).isoformat(), clean_email(email)),
-        )
-        self._conn.commit()
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                text("DELETE FROM sessions WHERE expires_at <= :now"), {"now": now.isoformat()}
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO sessions (token_hash, user_id, expires_at)"
+                    " SELECT :token_hash, id, :expires_at FROM users WHERE email = :email"
+                ),
+                {
+                    "token_hash": _token_hash(token),
+                    "expires_at": (now + SESSION_TIME).isoformat(),
+                    "email": clean_email(email),
+                },
+            )
         return token
 
-    def get_session_email(self, token: str, now: datetime) -> str | None:
-        row = self._conn.execute(
-            "SELECT users.email FROM sessions JOIN users ON users.id = sessions.user_id"
-            " WHERE sessions.token_hash = ? AND sessions.expires_at > ?",
-            (_token_hash(token), now.isoformat()),
-        ).fetchone()
-        return str(row[0]) if row else None
+    async def get_session_email(self, token: str, now: datetime) -> str | None:
+        async with self._engine.begin() as conn:
+            result = await conn.execute(
+                text(
+                    "SELECT users.email FROM sessions JOIN users ON users.id = sessions.user_id"
+                    " WHERE sessions.token_hash = :token_hash AND sessions.expires_at > :now"
+                ),
+                {"token_hash": _token_hash(token), "now": now.isoformat()},
+            )
+            row = result.first()
+        return str(row.email) if row else None
 
-    def end_session(self, token: str) -> None:
-        self._conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
-        self._conn.commit()
+    async def end_session(self, token: str) -> None:
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                text("DELETE FROM sessions WHERE token_hash = :token_hash"),
+                {"token_hash": _token_hash(token)},
+            )
