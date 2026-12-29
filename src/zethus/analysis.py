@@ -2,8 +2,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from zethus.context import fetch_context
-from zethus.db import Messages
 from zethus.llm import LLMResult, ask_llm, build_prompt
+from zethus.messages import Messages
 from zethus.queries import LogQuery, query_logs
 
 FIRST_WINDOW = timedelta(hours=6)

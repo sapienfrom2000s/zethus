@@ -13,8 +13,10 @@ from fastapi import FastAPI
 from test_llm import GOOD_REPLY, start, stop, submit
 from test_queries import FakeLoki
 from zethus.alertmanager.handler import handler as alertmanager_handler
-from zethus.db import Jobs, Messages, open_db
+from zethus.db import open_db
+from zethus.jobs import Jobs
 from zethus.llm import MAX_TURNS
+from zethus.messages import Messages
 from zethus.run_jobs import reply_text
 from zethus.server import create_app
 

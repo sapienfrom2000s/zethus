@@ -8,7 +8,8 @@ import pytest
 from test_llm import ALERT, GOOD_REPLY, start, stop, submit
 from test_queries import FakeLoki
 from zethus.analysis import analyze
-from zethus.db import Messages, open_db
+from zethus.db import open_db
+from zethus.messages import Messages
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)

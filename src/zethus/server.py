@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from zethus import jobs_api, login, webhook
-from zethus.db import Jobs
+from zethus.jobs import Jobs
 from zethus.login import SESSION_COOKIE
 from zethus.users import Users
 

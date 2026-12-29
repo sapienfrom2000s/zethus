@@ -5,7 +5,8 @@ import sqlite3
 from pathlib import Path
 
 from zethus.analysis import analyze
-from zethus.db import RUNNING, Jobs, Messages
+from zethus.jobs import RUNNING, Jobs
+from zethus.messages import Messages
 
 log = logging.getLogger(__name__)
 

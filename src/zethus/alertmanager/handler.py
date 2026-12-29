@@ -3,7 +3,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 
 from zethus.alertmanager.alerts import normalize_alert
-from zethus.db import Jobs
+from zethus.jobs import Jobs
 
 log = logging.getLogger(__name__)
 

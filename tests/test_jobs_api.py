@@ -8,8 +8,10 @@ import pytest
 from fastapi import FastAPI
 
 from zethus.alertmanager.alerts import Alert
-from zethus.db import DONE, FAILED, RUNNING, Jobs, Messages, open_db
+from zethus.db import open_db
+from zethus.jobs import DONE, FAILED, RUNNING, Jobs
 from zethus.login import SESSION_COOKIE
+from zethus.messages import Messages
 from zethus.server import create_app
 from zethus.users import Users
 

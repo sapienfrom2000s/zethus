@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from zethus.db import Messages, open_db
+from zethus.db import open_db
 from zethus.llm import (
     LAST_TURN,
     MAX_TURNS,
@@ -20,6 +20,7 @@ from zethus.llm import (
     call_llm,
     check_reply,
 )
+from zethus.messages import Messages
 from zethus.tools import SUBMIT_ANALYSIS, TOOLS
 
 GOOD_REPLY = {
