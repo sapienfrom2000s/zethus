@@ -13,7 +13,8 @@ from test_queries import FakeLoki
 from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.db import Jobs, Messages, open_db
 from zethus.llm import MAX_TURNS
-from zethus.webhook_handler import WebhookHandler, reply_text
+from zethus.run_jobs import reply_text
+from zethus.webhook_handler import WebhookHandler
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
