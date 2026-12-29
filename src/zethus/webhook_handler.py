@@ -2,7 +2,7 @@ import json
 import re
 import secrets
 import sqlite3
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, MutableMapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -20,8 +20,8 @@ DEFAULT_DEDUP_MINUTES = 15
 
 # ASGI, the interface uvicorn calls: `scope` describes the request, `receive`
 # gives the request body in pieces, `send` takes the response.
-Scope = dict[str, Any]
-Message = dict[str, Any]
+Scope = MutableMapping[str, Any]
+Message = MutableMapping[str, Any]
 Receive = Callable[[], Awaitable[Message]]
 Send = Callable[[Message], Awaitable[None]]
 
