@@ -97,7 +97,8 @@ before a commit that changes `web/`.
 
 ## License
 
-Zethus uses the [GNU General Public License, version 3](LICENSE). The reason is in
+Zethus uses the [Apache License 2.0](LICENSE). If you share zethus, or something
+made from it, keep the credit in [NOTICE](NOTICE). The reason is in
 [0010-license.md](docs/decisions/0010-license.md).
 
 The JetBrains Mono font has its own license, the
