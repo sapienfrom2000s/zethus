@@ -11,7 +11,7 @@ Small on purpose. One trigger, one environment, read-only agent.
   evidence, confidence, and a suggested next step for the on-call
   person.
 
-Not in the MVP: sub-agents, orchestrator, vector search, Neo4j, UI,
+Not in the MVP: sub-agents, orchestrator, vector search, Neo4j,
 auto-built dependency graph, multi-cluster. Also no cross-service incident
 matching — `find_incidents(service)` over a few JSON files is enough. And no
 separate triage stage: the LLM does it as part of the investigation (if the
@@ -45,7 +45,9 @@ data shows known noise, the output says so and stops).
    - `messages`: one row per message, with the prompt, every LLM reply and
      every tool result.
 
-   Your debug view for now is a SQL query or a JSON dump — no UI.
+8. **List page** — a page in the browser that shows all jobs, newest first.
+   It only reads the `jobs` table. To see the messages of a job, use a SQL
+   query.
 
 ## Data to prepare
 
@@ -64,3 +66,4 @@ data shows known noise, the output says so and stops).
   the reply goes to the server log, not to Slack, for now.
 - [0007-agent-loop.md](decisions/0007-agent-loop.md):
   the LLM can ask for more data, for at most 5 turns.
+- [0009-react.md](decisions/0009-react.md): the front end uses React.

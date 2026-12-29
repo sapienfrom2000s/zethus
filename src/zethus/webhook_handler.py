@@ -17,6 +17,7 @@ from zethus.db import RUNNING, Jobs, Messages
 log = logging.getLogger(__name__)
 
 WEBHOOK_PATH = "/webhook/alertmanager"
+JOBS_PATH = "/api/jobs"
 DEFAULT_DEDUP_MINUTES = 15
 
 def reply_text(alert: dict[str, str], reply: dict[str, object]) -> str:
@@ -53,6 +54,9 @@ class WebhookHandler:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
+            return
+        if (scope["method"], scope["path"]) == ("GET", JOBS_PATH):
+            await _send_json(send, 200, {"jobs": self.jobs.list_jobs()})
             return
         if (scope["method"], scope["path"]) != ("POST", WEBHOOK_PATH):
             await _send_json(send, 404, {"error": "not found"})
