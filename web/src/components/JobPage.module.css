@@ -1,0 +1,78 @@
+.page h1 {
+  margin: 16px 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.page h2 {
+  margin: 32px 0 12px;
+  font-size: 16px;
+}
+
+/* Both cards are in one grid row, so they have the same height. */
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 16px;
+}
+
+@media (max-width: 700px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.cardTitle {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--row-hover);
+  border-bottom: 1px solid var(--line);
+}
+
+.cardTitle h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.fields {
+  margin: 0;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.fields dt {
+  color: var(--text-dim);
+}
+
+.fields dd {
+  margin: 0 0 14px;
+}
+
+.fields dd:last-child {
+  margin-bottom: 0;
+}
+
+.fields ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fields li {
+  margin-top: 6px;
+  padding: 8px 12px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.failed {
+  color: var(--accent);
+}

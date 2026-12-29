@@ -69,8 +69,8 @@ The analysis comes in the server log after some seconds.
 
 ## Front end
 
-The page shows all jobs, newest first. The code is in `web/`. You need
-[Node.js](https://nodejs.org) 24.
+The first page shows all jobs, newest first. Click a job to see how it was
+analysed. The code is in `web/`. You need [Node.js](https://nodejs.org) 24.
 
 ```bash
 just web-setup
@@ -80,8 +80,8 @@ just web
 Keep `just serve` running in another terminal, because the page gets the jobs from
 it. Then open http://localhost:5173.
 
-**There is no login.** Anyone who can reach the server can see all jobs. So the
-server must be reachable only from your machine or a private network. `just serve`
+**There is no login.** Anyone who can reach the server can see all jobs and their
+log lines. So the server must be reachable only from your machine or a private network. `just serve`
 listens only on your machine by default.
 
 Checks:

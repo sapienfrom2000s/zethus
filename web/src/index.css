@@ -6,11 +6,13 @@
 
 :root {
   --background: #1f1e1c;
+  --inset: #171614;
   --row-hover: #2a2825;
   --line: #38352f;
   --text: #ece7dd;
   --text-dim: #a8a092;
   --accent: #f2705c;
+  --llm: #e3b566;
   --text-on-accent: #1d1a17;
   --page-side: clamp(16px, 3vw, 36px);
 
@@ -26,4 +28,8 @@ body {
     400 14px/1.6 'JetBrains Mono',
     Menlo,
     monospace;
+}
+
+a {
+  color: inherit;
 }

@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from zethus.alertmanager.alerts import Alert
-from zethus.db import DONE, FAILED, RUNNING, Jobs, open_db
+from zethus.db import DONE, FAILED, RUNNING, Jobs, Messages, open_db
 from zethus.webhook_handler import WebhookHandler
 
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
@@ -61,3 +61,55 @@ def test_jobs_of_every_status_newest_first(app: WebhookHandler) -> None:
         "severity": "critical",
         "status": "failed",
     }
+
+
+def test_one_job_with_its_messages_in_order(app: WebhookHandler) -> None:
+    job_id = add_job(app.jobs, "a", NOW)
+    other_id = add_job(app.jobs, "b", NOW)
+    messages = Messages(app.connection, job_id)
+    call = {"id": "1", "function": {"name": "query_logs", "arguments": '{"service": "a"}'}}
+    messages.add_message(1, {"role": "user", "content": "prompt"})
+    Messages(app.connection, other_id).add_message(1, {"role": "user", "content": "other job"})
+    messages.add_message(1, {"role": "assistant", "content": None, "tool_calls": [call]})
+    messages.add_message(1, {"role": "tool", "tool_call_id": "1", "content": "log lines"})
+    app.jobs.save_job_result(job_id, '{"hypothesis": "disk is full"}', "answered")
+
+    status, job = get(app, f"/api/jobs/{job_id}")
+
+    assert status == 200
+    assert (job["id"], job["status"], job["stop_reason"]) == (job_id, "done", "answered")
+    assert job["alert"]["service"] == "a"
+    assert job["reply"] == {"hypothesis": "disk is full"}
+    assert [(m["role"], m["text"]) for m in job["messages"]] == [
+        ("user", "prompt"),
+        ("assistant", ""),
+        ("tool", "log lines"),
+    ]
+    assert job["messages"][1]["tool_calls"] == [
+        {"name": "query_logs", "arguments": '{"service": "a"}'}
+    ]
+
+
+def test_running_job_has_no_reply(app: WebhookHandler) -> None:
+    job_id = add_job(app.jobs, "a", NOW)
+    app.jobs.set_status(job_id, RUNNING)
+
+    status, job = get(app, f"/api/jobs/{job_id}")
+
+    assert status == 200
+    assert (job["status"], job["reply"], job["messages"]) == ("running", None, [])
+
+
+def test_failed_job_has_the_error(app: WebhookHandler) -> None:
+    job_id = add_job(app.jobs, "a", NOW)
+    app.jobs.mark_job_failed(job_id, "no final answer in 5 turns", "turn_limit")
+
+    _, job = get(app, f"/api/jobs/{job_id}")
+
+    assert job["reply"] == {"error": "no final answer in 5 turns"}
+    assert job["stop_reason"] == "turn_limit"
+
+
+@pytest.mark.parametrize("job_id", ["99", "abc", "-1", "", "9" * 30])
+def test_job_that_does_not_exist_is_404(app: WebhookHandler, job_id: str) -> None:
+    assert get(app, f"/api/jobs/{job_id}")[0] == 404
