@@ -8,6 +8,18 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
 
 ![Flow of one job in v0.2](docs/images/flow-v0.2.svg)
 
+## Screenshots
+
+The data in these screenshots is only an example.
+
+All jobs:
+
+![Page with the list of all jobs](docs/images/jobs-page.png)
+
+One job, with the alert, the result and each step of the analysis:
+
+![Page of one job](docs/images/job-page.png)
+
 ## Limitations
 
 - **SQLite as the database.** Zethus can run on only one machine, because
