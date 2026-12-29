@@ -1,13 +1,20 @@
 """Add a user: python -m zethus.add_user person@example.com"""
 
+import asyncio
 import getpass
-import os
 import sys
 
 from zethus.db import open_db
 from zethus.users import Users, hash_password
 
 MIN_PASSWORD_LENGTH = 12
+
+
+async def add_user(email: str, password_hash: str) -> bool:
+    engine = open_db()
+    added = await Users(engine).add(email, password_hash)
+    await engine.dispose()
+    return added
 
 
 def main() -> None:
@@ -19,8 +26,7 @@ def main() -> None:
         raise SystemExit(f"the password must have at least {MIN_PASSWORD_LENGTH} characters")
     if getpass.getpass("Password again: ") != password:
         raise SystemExit("the passwords are not the same")
-    users = Users(open_db(os.environ.get("ZETHUS_DB_PATH", "zethus.sqlite3")))
-    if not users.add(email, hash_password(password)):
+    if not asyncio.run(add_user(email, hash_password(password))):
         raise SystemExit(f"{email} is already a user")
     print(f"added {email}")
 

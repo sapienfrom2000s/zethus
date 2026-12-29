@@ -1,14 +1,14 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from fastapi import FastAPI
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.alertmanager.alerts import Alert
-from zethus.db import DONE, FAILED, RUNNING, Jobs, Messages, open_db
+from zethus.db import Jobs, Messages
 from zethus.login import SESSION_COOKIE
 from zethus.server import create_app
 from zethus.users import Users
@@ -17,8 +17,8 @@ NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
 
 
 @pytest.fixture
-def app(tmp_path: Path) -> FastAPI:
-    return create_app(open_db(str(tmp_path / "test.sqlite3")))
+def app(engine: AsyncEngine) -> FastAPI:
+    return create_app(engine)
 
 
 def get(app: FastAPI, path: str) -> tuple[int, dict[str, Any]]:
@@ -26,9 +26,9 @@ def get(app: FastAPI, path: str) -> tuple[int, dict[str, Any]]:
 
 
 async def get_async(app: FastAPI, path: str) -> tuple[int, dict[str, Any]]:
-    users = Users(app.state.connection)
-    users.add("asha@example.com", "not used")
-    cookies = {SESSION_COOKIE: users.start_session("asha@example.com", datetime.now(UTC))}
+    users = Users(app.state.engine)
+    await users.add("asha@example.com", "not used")
+    cookies = {SESSION_COOKIE: await users.start_session("asha@example.com", datetime.now(UTC))}
     transport = httpx.ASGITransport(app)
     async with httpx.AsyncClient(
         transport=transport, base_url="http://test", cookies=cookies
@@ -39,25 +39,27 @@ async def get_async(app: FastAPI, path: str) -> tuple[int, dict[str, Any]]:
 
 def add_job(jobs: Jobs, service: str, received_at: datetime) -> int:
     alert = Alert(service, "HighErrorRate", "critical", received_at, "errors", {})
-    job_id = jobs.insert_pending(alert, received_at, timedelta(minutes=15))
+    job_id = asyncio.run(jobs.insert_pending(alert, received_at, timedelta(minutes=15)))
     assert job_id is not None
     return job_id
 
 
 def test_jobs_of_every_status_newest_first(app: FastAPI) -> None:
+    jobs = app.state.jobs
     ids = []
-    for minute, service in enumerate(["a", "b", "c", "d"]):
-        ids.append(add_job(app.state.jobs, service, NOW + timedelta(minutes=minute)))
-    app.state.jobs.set_status(ids[0], FAILED)
-    app.state.jobs.set_status(ids[1], DONE)
-    app.state.jobs.set_status(ids[2], RUNNING)
+    for minute, service in enumerate(["a", "b", "c"]):
+        ids.append(add_job(jobs, service, NOW + timedelta(minutes=minute)))
+    asyncio.run(jobs.take_pending())
+    asyncio.run(jobs.mark_job_failed(ids[0], "no answer", "error"))
+    asyncio.run(jobs.save_job_result(ids[1], "{}", "answered"))
+    add_job(jobs, "d", NOW + timedelta(minutes=3))
 
     status, body = get(app, "/api/jobs")
 
     assert status == 200
-    jobs = body["jobs"]
-    assert [job["status"] for job in jobs] == ["pending", "running", "done", "failed"]
-    assert jobs[3] == {
+    listed = body["jobs"]
+    assert [job["status"] for job in listed] == ["pending", "running", "done", "failed"]
+    assert listed[3] == {
         "id": ids[0],
         "received_at": NOW.isoformat(),
         "service": "a",
@@ -70,14 +72,17 @@ def test_jobs_of_every_status_newest_first(app: FastAPI) -> None:
 def test_one_job_with_its_messages_in_order(app: FastAPI) -> None:
     job_id = add_job(app.state.jobs, "a", NOW)
     other_id = add_job(app.state.jobs, "b", NOW)
-    messages = Messages(app.state.connection, job_id)
-    other_messages = Messages(app.state.connection, other_id)
+    messages = Messages(app.state.engine, job_id)
+    other_messages = Messages(app.state.engine, other_id)
     call = {"id": "1", "function": {"name": "query_logs", "arguments": '{"service": "a"}'}}
-    messages.add_message(1, {"role": "user", "content": "prompt"})
-    other_messages.add_message(1, {"role": "user", "content": "other job"})
-    messages.add_message(1, {"role": "assistant", "content": None, "tool_calls": [call]})
-    messages.add_message(1, {"role": "tool", "tool_call_id": "1", "content": "log lines"})
-    app.state.jobs.save_job_result(job_id, '{"hypothesis": "disk is full"}', "answered")
+    answer = {"role": "assistant", "content": None, "tool_calls": [call]}
+    tool_result = {"role": "tool", "tool_call_id": "1", "content": "log lines"}
+    asyncio.run(messages.add_message(1, {"role": "user", "content": "prompt"}))
+    asyncio.run(other_messages.add_message(1, {"role": "user", "content": "other job"}))
+    asyncio.run(messages.add_message(1, answer))
+    asyncio.run(messages.add_message(1, tool_result))
+    reply = '{"hypothesis": "disk is full"}'
+    asyncio.run(app.state.jobs.save_job_result(job_id, reply, "answered"))
 
     status, job = get(app, f"/api/jobs/{job_id}")
 
@@ -97,7 +102,7 @@ def test_one_job_with_its_messages_in_order(app: FastAPI) -> None:
 
 def test_running_job_has_no_reply(app: FastAPI) -> None:
     job_id = add_job(app.state.jobs, "a", NOW)
-    app.state.jobs.set_status(job_id, RUNNING)
+    asyncio.run(app.state.jobs.take_pending())
 
     status, job = get(app, f"/api/jobs/{job_id}")
 
@@ -107,7 +112,7 @@ def test_running_job_has_no_reply(app: FastAPI) -> None:
 
 def test_failed_job_has_the_error(app: FastAPI) -> None:
     job_id = add_job(app.state.jobs, "a", NOW)
-    app.state.jobs.mark_job_failed(job_id, "no final answer in 5 turns", "turn_limit")
+    asyncio.run(app.state.jobs.mark_job_failed(job_id, "no final answer in 5 turns", "turn_limit"))
 
     _, job = get(app, f"/api/jobs/{job_id}")
 

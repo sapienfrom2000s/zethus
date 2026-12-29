@@ -1,6 +1,5 @@
 import asyncio
 import json
-import sqlite3
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -8,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from zethus.db import Messages, open_db
+from zethus.db import Messages
 from zethus.llm import (
     LAST_TURN,
     MAX_TURNS,
@@ -86,18 +85,19 @@ def stop(server: FakeLLM) -> None:
     server.server_close()
 
 
-def ask(context: object = None, connection: sqlite3.Connection | None = None) -> LLMResult:
-    if connection is None:
-        connection = open_db(":memory:")
+class FakeMessages(Messages):
+    """Keeps the messages in a list, not in a database."""
+
+    def __init__(self) -> None:
+        self.saved: list[tuple[int, dict[str, Any]]] = []
+
+    async def add_message(self, turn: int, message: dict[str, Any]) -> None:
+        self.saved.append((turn, message))
+
+
+def ask(context: object = None, messages: Messages | None = None) -> LLMResult:
     prompt = build_prompt(ALERT, context, {"queries": []})
-    return asyncio.run(ask_llm(prompt, DATA_DIR, Messages(connection, 1)))
-
-
-def saved_messages(connection: sqlite3.Connection) -> list[tuple[int, dict[str, Any]]]:
-    saved = []
-    for turn, content in connection.execute("SELECT turn, content FROM messages ORDER BY id"):
-        saved.append((turn, json.loads(content)))
-    return saved
+    return asyncio.run(ask_llm(prompt, DATA_DIR, messages or FakeMessages()))
 
 
 def context_calls(*services: str) -> dict[str, Any]:
@@ -293,15 +293,15 @@ def test_only_wrong_answers_fail_the_job(llm_env: None, monkeypatch: pytest.Monk
 
 
 def test_saves_what_the_llm_saw_and_said(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    connection = open_db(":memory:")
+    fake_messages = FakeMessages()
     server = start([context_calls("web-bff", "web-frontend"), "just text", submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        ask(connection=connection)
+        ask(messages=fake_messages)
     finally:
         stop(server)
 
-    saved = saved_messages(connection)
+    saved = fake_messages.saved
     assert [(turn, message["role"]) for turn, message in saved] == [
         (1, "user"),
         (1, "assistant"),
@@ -318,15 +318,15 @@ def test_saves_what_the_llm_saw_and_said(llm_env: None, monkeypatch: pytest.Monk
 def test_failed_calls_are_saved_but_not_sent(
     llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    connection = open_db(":memory:")
+    fake_messages = FakeMessages()
     server = start([{"content": None}, submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        ask(connection=connection)
+        ask(messages=fake_messages)
     finally:
         stop(server)
 
-    saved = [message for _, message in saved_messages(connection)]
+    saved = [message for _, message in fake_messages.saved]
     assert [message["role"] for message in saved] == ["user", "error", "assistant"]
     assert saved[1]["content"].startswith("LLM call failed")
     assert server.requests[1]["body"]["messages"] == [saved[0]]

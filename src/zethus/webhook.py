@@ -29,8 +29,10 @@ async def receive_alerts(request: Request) -> JSONResponse:
     except ValueError as error:
         raise HTTPException(400, "body is not valid JSON") from error
     try:
-        status, response = alertmanager_handler(payload, state.jobs, state.dedup_window)
+        status, response = await alertmanager_handler(
+            payload, state.jobs, state.dedup_window
+        )
     except InvalidPayload as error:
         raise HTTPException(400, str(error)) from error
-    start_pending_jobs(state.jobs, state.connection, state.data_dir)
+    await start_pending_jobs(state.jobs, state.engine, state.data_dir)
     return JSONResponse(response, status)

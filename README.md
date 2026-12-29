@@ -22,8 +22,6 @@ One job, with the alert, the result and each step of the analysis:
 
 ## Limitations
 
-- **SQLite as the database.** Zethus can run on only one machine, because
-  SQLite does not support many machines at the same time.
 - **How much context to send.** We are still finding out how to send the LLM as
   little context as possible and still get a good analysis.
 - **We do not know how often the answer is right.** There are no evals yet, and
@@ -52,13 +50,19 @@ Docker, and an [OpenCode](https://opencode.ai) API key.
    just setup
    ```
 
-2. Start a local Loki with sample logs. Keep it running:
+2. Create the database tables. Run this again after each update of Zethus:
+
+   ```bash
+   just migrate
+   ```
+
+3. Start a local Loki with sample logs. Keep it running:
 
    ```bash
    just stream-logs
    ```
 
-3. In a second terminal, set the LLM and start the server:
+4. In a second terminal, set the LLM and start the server:
 
    ```bash
    export LLM_BASE_URL=<the OpenCode API address, without /chat/completions (the OpenAI standard path)>
@@ -67,7 +71,7 @@ Docker, and an [OpenCode](https://opencode.ai) API key.
    just serve
    ```
 
-4. In a third terminal, send a sample alert:
+5. In a third terminal, send a sample alert:
 
    ```bash
    curl -X POST http://127.0.0.1:8080/webhook/alertmanager \
@@ -78,6 +82,21 @@ Docker, and an [OpenCode](https://opencode.ai) API key.
    ```
 
 The analysis comes in the server log after some seconds.
+
+### Postgres
+
+Zethus uses a SQLite file by default. To use Postgres, set its address before you
+start the server. `just postgres` starts a local one:
+
+```bash
+just postgres
+export ZETHUS_DATABASE_URL=postgresql+psycopg://zethus:zethus@localhost:5432/zethus
+just migrate
+just serve
+```
+
+To run the tests on Postgres also, set `ZETHUS_TEST_DATABASE_URL`. Use a separate
+database for this, because the tests delete all its tables.
 
 ## Front end
 
