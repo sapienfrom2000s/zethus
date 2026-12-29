@@ -3,7 +3,8 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
-from zethus.db import Jobs, Messages
+from zethus.jobs import Jobs
+from zethus.messages import Messages
 
 JOB_ID = re.compile("[0-9]{1,18}")
 

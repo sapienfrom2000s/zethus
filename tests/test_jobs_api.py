@@ -8,8 +8,9 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.alertmanager.alerts import Alert
-from zethus.db import Jobs, Messages
+from zethus.jobs import Jobs
 from zethus.login import SESSION_COOKIE
+from zethus.messages import Messages
 from zethus.server import create_app
 from zethus.users import Users
 

@@ -7,7 +7,7 @@ from typing import Any, TypedDict
 
 import httpx
 
-from zethus.db import Messages
+from zethus.messages import Messages
 from zethus.tools import SUBMIT_ANALYSIS, TOOLS, run_tool
 
 log = logging.getLogger(__name__)

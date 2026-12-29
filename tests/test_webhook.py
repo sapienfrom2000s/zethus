@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from test_llm import GOOD_REPLY, start, stop, submit
 from test_queries import FakeLoki
 from zethus.alertmanager.handler import handler as alertmanager_handler
-from zethus.db import Jobs
+from zethus.jobs import Jobs
 from zethus.llm import MAX_TURNS
 from zethus.run_jobs import reply_text
 from zethus.server import create_app

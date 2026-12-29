@@ -6,7 +6,8 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.analysis import analyze
-from zethus.db import Jobs, Messages
+from zethus.jobs import Jobs
+from zethus.messages import Messages
 
 log = logging.getLogger(__name__)
 
