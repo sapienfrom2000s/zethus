@@ -100,6 +100,23 @@ class Jobs:
             )
         return jobs
 
+    def get_job(self, job_id: int) -> dict[str, Any] | None:
+        row = self._conn.execute(
+            "SELECT received_at, status, alert, reply, stop_reason FROM jobs WHERE id = ?",
+            (job_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        received_at, status, alert, reply, stop_reason = row
+        return {
+            "id": job_id,
+            "received_at": received_at,
+            "status": status,
+            "alert": json.loads(alert),
+            "reply": json.loads(reply) if reply else None,
+            "stop_reason": stop_reason,
+        }
+
     def save_job_result(self, job_id: int, reply: str, stop_reason: str) -> None:
         self._conn.execute(
             "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
@@ -134,6 +151,32 @@ class Messages:
             (self._job_id, turn, message["role"], json.dumps(message), now),
         )
         self._conn.commit()
+
+    def list_messages(self) -> list[dict[str, Any]]:
+        """All messages of the job, in order, with only the parts that a person reads."""
+        rows = self._conn.execute(
+            "SELECT id, turn, content FROM messages WHERE job_id = ? ORDER BY id", (self._job_id,)
+        )
+        messages = []
+        for message_id, turn, content in rows:
+            message = json.loads(content)
+            text = message.get("content")
+            tool_calls = []
+            for call in message.get("tool_calls") or []:
+                function = call["function"]
+                tool_calls.append(
+                    {"name": function["name"], "arguments": str(function["arguments"])}
+                )
+            messages.append(
+                {
+                    "id": message_id,
+                    "turn": turn,
+                    "role": message["role"],
+                    "text": text if isinstance(text, str) else "",
+                    "tool_calls": tool_calls,
+                }
+            )
+        return messages
 
 
 def open_db(path: str) -> sqlite3.Connection:

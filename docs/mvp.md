@@ -46,8 +46,9 @@ data shows known noise, the output says so and stops).
      every tool result.
 
 8. **List page** — a page in the browser that shows all jobs, newest first.
-   It only reads the `jobs` table. To see the messages of a job, use a SQL
-   query.
+   It only reads the `jobs` table.
+9. **Job page** — a page for one job: the alert, the final answer or the
+   error, why the run stopped, and every message in order.
 
 ## Data to prepare
 

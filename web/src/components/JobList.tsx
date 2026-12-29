@@ -1,30 +1,15 @@
 import { useEffect, useState } from 'react'
+import { fetchJobs, type Job } from '../api.ts'
 import styles from './JobList.module.css'
-
-type Job = {
-  id: number
-  received_at: string
-  service: string
-  alert_name: string
-  severity: string
-  status: 'pending' | 'running' | 'done' | 'failed'
-}
-
-async function fetchJobs(): Promise<Job[]> {
-  const response = await fetch('/api/jobs')
-  if (!response.ok) {
-    throw new Error(`the server answered ${response.status}`)
-  }
-  const body = await response.json()
-  return body.jobs
-}
 
 function JobRow({ job }: { job: Job }) {
   return (
     <tr>
       <td>{new Date(job.received_at).toLocaleString()}</td>
       <td>{job.service}</td>
-      <td>{job.alert_name}</td>
+      <td>
+        <a href={`/jobs/${job.id}`}>{job.alert_name}</a>
+      </td>
       <td>{job.severity}</td>
       <td className={job.status === 'failed' ? styles.failed : undefined}>{job.status}</td>
     </tr>

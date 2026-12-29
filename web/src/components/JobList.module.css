@@ -15,8 +15,23 @@
   font-weight: 400;
 }
 
+.table tbody tr {
+  position: relative;
+}
+
 .table tbody tr:hover {
   background: var(--row-hover);
+}
+
+.table a {
+  text-decoration: none;
+}
+
+/* Makes the link cover the whole row. */
+.table a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
 }
 
 .failed {
