@@ -10,7 +10,7 @@ import pytest
 
 from test_llm import GOOD_REPLY, FakeLLM, context_calls, start, stop, submit
 from test_queries import FakeLoki
-from test_webhook_handler import make_app, payload, post_and_wait, rows
+from test_webhook import make_app, payload, post_and_wait, rows
 from zethus.llm import MAX_FAILURES, MAX_TURNS
 
 

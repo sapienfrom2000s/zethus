@@ -3,14 +3,16 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from fastapi import FastAPI
+
 from zethus import __version__
-from zethus.db import Jobs, open_db
-from zethus.webhook_handler import DEFAULT_DEDUP_MINUTES, WebhookHandler
+from zethus.db import open_db
+from zethus.server import DEFAULT_DEDUP_MINUTES, create_app
 
 log = logging.getLogger(__name__)
 
 
-def from_env() -> WebhookHandler:
+def from_env() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     token = os.environ.get("ZETHUS_WEBHOOK_TOKEN") or None
     if token is None:
@@ -22,9 +24,7 @@ def from_env() -> WebhookHandler:
         raise SystemExit("ZETHUS_DEDUP_MINUTES must be a positive whole number")
     connection = open_db(os.environ.get("ZETHUS_DB_PATH", "zethus.sqlite3"))
     data_dir = Path(os.environ.get("ZETHUS_DATA_DIR", "data"))
-    return WebhookHandler(
-        Jobs(connection), connection, token, timedelta(minutes=minutes), data_dir
-    )
+    return create_app(connection, token, timedelta(minutes=minutes), data_dir)
 
 
 app = from_env()

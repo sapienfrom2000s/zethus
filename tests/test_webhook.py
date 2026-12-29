@@ -6,14 +6,17 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
+from fastapi import FastAPI
 
 from test_llm import GOOD_REPLY, start, stop, submit
 from test_queries import FakeLoki
 from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.db import Jobs, Messages, open_db
 from zethus.llm import MAX_TURNS
-from zethus.webhook_handler import WebhookHandler, reply_text
+from zethus.run_jobs import reply_text
+from zethus.server import create_app
 
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
@@ -111,39 +114,29 @@ def test_one_alert_per_job(db_path: str) -> None:
     ]
 
 
-def make_app(db_path: str, webhook_token: str | None = None) -> WebhookHandler:
-    connection = open_db(db_path)
-    return WebhookHandler(
-        Jobs(connection), connection, webhook_token=webhook_token, data_dir=DATA_DIR
-    )
+def make_app(db_path: str, webhook_token: str | None = None) -> FastAPI:
+    return create_app(open_db(db_path), webhook_token, data_dir=DATA_DIR)
 
 
 def post(
-    app: WebhookHandler, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
+    app: FastAPI, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
 ) -> tuple[int, dict[str, Any]]:
     return asyncio.run(post_async(app, body, token, path))
 
 
 async def post_async(
-    app: WebhookHandler, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
+    app: FastAPI, body: bytes, token: str | None = None, path: str = "/webhook/alertmanager"
 ) -> tuple[int, dict[str, Any]]:
-    headers = [(b"content-type", b"application/json")]
+    headers = {"content-type": "application/json"}
     if token is not None:
-        headers.append((b"authorization", f"Bearer {token}".encode()))
-    scope = {"type": "http", "method": "POST", "path": path, "headers": headers}
-    sent: list[dict[str, Any]] = []
-
-    async def receive() -> dict[str, Any]:
-        return {"type": "http.request", "body": body, "more_body": False}
-
-    async def send(message: dict[str, Any]) -> None:
-        sent.append(message)
-
-    await app(scope, receive, send)
-    return sent[0]["status"], json.loads(sent[1]["body"])
+        headers["authorization"] = f"Bearer {token}"
+    transport = httpx.ASGITransport(app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(path, content=body, headers=headers)
+    return response.status_code, response.json()
 
 
-async def post_and_wait(app: WebhookHandler, body: bytes, db_path: str) -> int:
+async def post_and_wait(app: FastAPI, body: bytes, db_path: str) -> int:
     """Post one alert and wait until its job has ended."""
     status, _ = await post_async(app, body)
     for _ in range(200):
