@@ -9,7 +9,9 @@ from fastapi import FastAPI
 
 from zethus.alertmanager.alerts import Alert
 from zethus.db import DONE, FAILED, RUNNING, Jobs, Messages, open_db
+from zethus.login import SESSION_COOKIE
 from zethus.server import create_app
+from zethus.users import Users
 
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
 
@@ -24,8 +26,13 @@ def get(app: FastAPI, path: str) -> tuple[int, dict[str, Any]]:
 
 
 async def get_async(app: FastAPI, path: str) -> tuple[int, dict[str, Any]]:
+    users = Users(app.state.connection)
+    users.add("asha@example.com", "not used")
+    cookies = {SESSION_COOKIE: users.start_session("asha@example.com", datetime.now(UTC))}
     transport = httpx.ASGITransport(app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", cookies=cookies
+    ) as client:
         response = await client.get(path)
     return response.status_code, response.json()
 
