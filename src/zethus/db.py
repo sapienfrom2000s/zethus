@@ -80,6 +80,26 @@ class Jobs:
             raise ValueError(f"job {job_id} has a bad alert")
         return alert
 
+    def list_jobs(self) -> list[dict[str, Any]]:
+        """All jobs, newest first."""
+        rows = self._conn.execute(
+            "SELECT id, received_at, status, alert FROM jobs ORDER BY id DESC"
+        )
+        jobs = []
+        for job_id, received_at, status, alert_json in rows:
+            alert = json.loads(alert_json)
+            jobs.append(
+                {
+                    "id": job_id,
+                    "received_at": received_at,
+                    "service": alert["service"],
+                    "alert_name": alert["alert_name"],
+                    "severity": alert["severity"],
+                    "status": status,
+                }
+            )
+        return jobs
+
     def save_job_result(self, job_id: int, reply: str, stop_reason: str) -> None:
         self._conn.execute(
             "UPDATE jobs SET status = ?, reply = ?, stop_reason = ? WHERE id = ?",
