@@ -1,5 +1,4 @@
 import json
-import re
 import secrets
 import sqlite3
 from collections.abc import Awaitable, Callable, MutableMapping
@@ -10,12 +9,10 @@ from typing import Any
 
 from zethus.alertmanager.alerts import InvalidPayload
 from zethus.alertmanager.handler import handler as alertmanager_handler
-from zethus.db import Jobs, Messages
+from zethus.db import Jobs
 from zethus.run_jobs import start_pending_jobs
 
 WEBHOOK_PATH = "/webhook/alertmanager"
-JOBS_PATH = "/api/jobs"
-JOB_PATH = re.compile(r"/api/jobs/([0-9]{1,18})")
 DEFAULT_DEDUP_MINUTES = 15
 
 # ASGI, the interface uvicorn calls: `scope` describes the request, `receive`
@@ -36,9 +33,6 @@ class WebhookHandler:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
-            return
-        if scope["method"] == "GET":
-            await self._answer_get(scope["path"], send)
             return
         if (scope["method"], scope["path"]) != ("POST", WEBHOOK_PATH):
             await _send_json(send, 404, {"error": "not found"})
@@ -61,18 +55,6 @@ class WebhookHandler:
             return
         await _send_json(send, status, response)
         start_pending_jobs(self.jobs, self.connection, self.data_dir)
-
-    async def _answer_get(self, path: str, send: Send) -> None:
-        if path == JOBS_PATH:
-            await _send_json(send, 200, {"jobs": self.jobs.list_jobs()})
-            return
-        match = JOB_PATH.fullmatch(path)
-        job = self.jobs.get_job(int(match[1])) if match else None
-        if job is None:
-            await _send_json(send, 404, {"error": "not found"})
-            return
-        job["messages"] = Messages(self.connection, job["id"]).list_messages()
-        await _send_json(send, 200, job)
 
     def _authorized(self, scope: Scope) -> bool:
         if self.webhook_token is None:

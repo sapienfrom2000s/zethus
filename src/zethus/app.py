@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from zethus import __version__
 from zethus.db import Jobs, open_db
+from zethus.server import create_app
 from zethus.webhook_handler import DEFAULT_DEDUP_MINUTES, WebhookHandler
 
 log = logging.getLogger(__name__)
@@ -27,10 +28,7 @@ def from_env() -> FastAPI:
     handler = WebhookHandler(
         Jobs(connection), connection, token, timedelta(minutes=minutes), data_dir
     )
-    # Without openapi_url, there is no public /docs page.
-    app = FastAPI(openapi_url=None)
-    app.mount("/", handler)
-    return app
+    return create_app(handler)
 
 
 app = from_env()

@@ -1,13 +1,14 @@
 import asyncio
-import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from zethus.alertmanager.alerts import Alert
 from zethus.db import DONE, FAILED, RUNNING, Jobs, Messages, open_db
+from zethus.server import create_app
 from zethus.webhook_handler import WebhookHandler
 
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
@@ -20,17 +21,14 @@ def app(tmp_path: Path) -> WebhookHandler:
 
 
 def get(app: WebhookHandler, path: str) -> tuple[int, dict[str, Any]]:
-    sent: list[dict[str, Any]] = []
+    return asyncio.run(get_async(app, path))
 
-    async def receive() -> dict[str, Any]:
-        return {"type": "http.request", "body": b"", "more_body": False}
 
-    async def send(message: dict[str, Any]) -> None:
-        sent.append(message)
-
-    scope = {"type": "http", "method": "GET", "path": path, "headers": []}
-    asyncio.run(app(scope, receive, send))
-    return sent[0]["status"], json.loads(sent[1]["body"])
+async def get_async(app: WebhookHandler, path: str) -> tuple[int, dict[str, Any]]:
+    transport = httpx.ASGITransport(create_app(app))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(path)
+    return response.status_code, response.json()
 
 
 def add_job(jobs: Jobs, service: str, received_at: datetime) -> int:
