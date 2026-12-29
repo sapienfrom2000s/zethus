@@ -1,5 +1,4 @@
 import json
-import secrets
 import sqlite3
 from collections.abc import Awaitable, Callable, MutableMapping
 from dataclasses import dataclass, field
@@ -7,12 +6,8 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from zethus.alertmanager.alerts import InvalidPayload
-from zethus.alertmanager.handler import handler as alertmanager_handler
 from zethus.db import Jobs
-from zethus.run_jobs import start_pending_jobs
 
-WEBHOOK_PATH = "/webhook/alertmanager"
 DEFAULT_DEDUP_MINUTES = 15
 
 # ASGI, the interface uvicorn calls: `scope` describes the request, `receive`
@@ -34,45 +29,7 @@ class WebhookHandler:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             return
-        if (scope["method"], scope["path"]) != ("POST", WEBHOOK_PATH):
-            await _send_json(send, 404, {"error": "not found"})
-            return
-        if not self._authorized(scope):
-            await _send_json(send, 401, {"error": "unauthorized"})
-            return
-
-        body = await _read_body(receive)
-        try:
-            payload = json.loads(body)
-        except ValueError:
-            await _send_json(send, 400, {"error": "body is not valid JSON"})
-            return
-
-        try:
-            status, response = alertmanager_handler(payload, self.jobs, self.dedup_window)
-        except InvalidPayload as e:
-            await _send_json(send, 400, {"error": str(e)})
-            return
-        await _send_json(send, status, response)
-        start_pending_jobs(self.jobs, self.connection, self.data_dir)
-
-    def _authorized(self, scope: Scope) -> bool:
-        if self.webhook_token is None:
-            return True
-        expected = f"Bearer {self.webhook_token}".encode()
-        for name, value in scope.get("headers", []):
-            if name == b"authorization":
-                return secrets.compare_digest(value, expected)
-        return False
-
-
-async def _read_body(receive: Receive) -> bytes:
-    chunks = []
-    while True:
-        message = await receive()
-        chunks.append(message.get("body", b""))
-        if not message.get("more_body", False):
-            return b"".join(chunks)
+        await _send_json(send, 404, {"error": "not found"})
 
 
 async def _send_json(send: Send, status: int, body: dict[str, Any]) -> None:
