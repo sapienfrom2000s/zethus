@@ -20,10 +20,10 @@ async def list_jobs(request: Request) -> dict[str, Any]:
 @router.get("/api/jobs/{job_id}")
 async def get_job(job_id: str, request: Request) -> dict[str, Any]:
     if not JOB_ID.fullmatch(job_id):
-        raise HTTPException(404, "not found")
+        raise HTTPException(404)
     jobs: Jobs = request.app.state.jobs
     job = jobs.get_job(int(job_id))
     if job is None:
-        raise HTTPException(404, "not found")
+        raise HTTPException(404)
     job["messages"] = Messages(request.app.state.connection, job["id"]).list_messages()
     return job
