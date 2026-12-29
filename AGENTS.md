@@ -27,7 +27,8 @@ descriptions in this repo.
 1. **Avoid complexity.** The fewest moving parts that solve the issue.
    No abstraction until two real places use it. No config options for
    needs that do not exist yet. Plain functions, explicit JSON in and
-   out — no framework magic.
+   out. FastAPI is the only Python framework, and only for the web
+   routes (`docs/decisions/0010-fastapi.md`).
 2. **Keep it simple.** A new engineer reads a function in one pass and
    can say what it does. Small functions, one thing each. Boring code,
    no clever tricks.
