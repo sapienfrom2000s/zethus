@@ -39,6 +39,23 @@ One job, with the alert, the result and each step of the analysis:
 - **It does not learn from past incidents.** Every analysis starts from zero,
   even if the same problem happened last week.
 
+## Evals on a real cluster
+
+An eval checks if the analysis from Zethus is right. We run Zethus on a
+[real Kubernetes cluster](https://github.com/sapienfrom2000s/proxmox-local),
+break things there on purpose, and see if it finds the cause.
+
+![How one eval works on the cluster](docs/images/evals.svg)
+
+Zethus already runs on the cluster. Still to do:
+
+- Send the alerts from Alertmanager to Zethus.
+- Add a `service` label to the logs, so that Zethus can find them.
+- Write service notes for the services in the cluster.
+- Save the first cases.
+
+How the evals are scored: [docs/testing.md](docs/testing.md).
+
 ## Setup
 
 You need [uv](https://docs.astral.sh/uv/), [just](https://github.com/casey/just),
