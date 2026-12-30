@@ -139,6 +139,45 @@ Checks:
 `just web-setup` also turns on a git hook. It runs the same checks as `just web-check`
 before a commit that changes `web/`.
 
+## Run in Docker
+
+The settings go in a file named `.env`. Git ignores it. Do not put quotes around
+the values:
+
+```
+ZETHUS_DATABASE_URL=postgresql+psycopg://zethus:zethus@postgres:5432/zethus
+ZETHUS_WEBHOOK_TOKEN=<a long random text>
+LOKI_URL=http://loki:3100
+LLM_BASE_URL=<see Setup>
+LLM_API_KEY=<see Setup>
+LLM_MODEL=<see Setup>
+```
+
+Build the two images, and start Loki and Postgres:
+
+```bash
+docker build -t zethus-backend .
+docker build -t zethus-web web
+docker compose up -d
+```
+
+Create the tables and load the service notes, then start the back end and after it the front end:
+
+```bash
+docker run --rm --network zethus_default --env-file .env zethus-backend alembic upgrade head
+docker run --rm --network zethus_default --env-file .env zethus-backend python scripts/load_context.py
+docker run -d --name zethus-backend --network zethus_default --env-file .env -p 127.0.0.1:8080:8080 zethus-backend
+docker run -d --name zethus-web --network zethus_default -p 127.0.0.1:8000:80 zethus-web
+docker exec -it zethus-backend python -m zethus.add_user <email>
+```
+
+Then open http://localhost:8000.
+
+- `zethus_default` is the network that `docker compose` makes when the repo folder
+  is named `zethus`. For another folder name, change it.
+- Keep the container name `zethus-backend`. The front end sends `/api` to that name.
+- If you make the back end container again, run `docker restart zethus-web` after it.
+
 ## License
 
 Zethus uses the [Apache License 2.0](LICENSE). If you share zethus, or something
