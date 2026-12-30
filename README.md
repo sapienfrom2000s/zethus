@@ -56,13 +56,20 @@ Docker, and an [OpenCode](https://opencode.ai) API key.
    just migrate
    ```
 
-3. Start a local Loki with sample logs. Keep it running:
+3. Copy the service notes and the dependency graph from `data/` to the database.
+   Run this again when you change these files:
+
+   ```bash
+   just load-context
+   ```
+
+4. Start a local Loki with sample logs. Keep it running:
 
    ```bash
    just stream-logs
    ```
 
-4. In a second terminal, set the LLM and start the server:
+5. In a second terminal, set the LLM and start the server:
 
    ```bash
    export LLM_BASE_URL=<the OpenCode API address, without /chat/completions (the OpenAI standard path)>
@@ -71,7 +78,7 @@ Docker, and an [OpenCode](https://opencode.ai) API key.
    just serve
    ```
 
-5. In a third terminal, send a sample alert:
+6. In a third terminal, send a sample alert:
 
    ```bash
    curl -X POST http://127.0.0.1:8080/webhook/alertmanager \
@@ -92,6 +99,7 @@ start the server. `just postgres` starts a local one:
 just postgres
 export ZETHUS_DATABASE_URL=postgresql+psycopg://zethus:zethus@localhost:5432/zethus
 just migrate
+just load-context
 just serve
 ```
 

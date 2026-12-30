@@ -2,10 +2,10 @@ import json
 import logging
 import os
 import uuid
-from pathlib import Path
 from typing import Any, TypedDict
 
 import httpx
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.messages import Messages
 from zethus.tools import SUBMIT_ANALYSIS, TOOLS, run_tool
@@ -132,7 +132,7 @@ def check_reply(text: str) -> dict[str, object] | None:
     return reply
 
 
-async def ask_llm(prompt: str, data_dir: Path, messages: Messages) -> LLMResult:
+async def ask_llm(prompt: str, engine: AsyncEngine, messages: Messages) -> LLMResult:
     history: list[dict[str, Any]] = []
     await _add_message(history, {"role": "user", "content": prompt}, 1, messages)
     failures = 0
@@ -156,7 +156,7 @@ async def ask_llm(prompt: str, data_dir: Path, messages: Messages) -> LLMResult:
         final_answer = _find_final_answer(answer["tool_calls"])
         if final_answer:
             return {"reply": final_answer, "error": "", "stop_reason": "answered"}
-        for message in await _run_tools(turn, answer["tool_calls"], data_dir):
+        for message in await _run_tools(turn, answer["tool_calls"], engine):
             await _add_message(history, message, turn, messages)
     error = f"no final answer in {MAX_TURNS} turns"
     return {"reply": None, "error": error, "stop_reason": "turn_limit"}
@@ -177,7 +177,7 @@ def _find_final_answer(tool_calls: list[ToolCall]) -> dict[str, object] | None:
 
 
 async def _run_tools(
-    turn: int, tool_calls: list[ToolCall], data_dir: Path
+    turn: int, tool_calls: list[ToolCall], engine: AsyncEngine
 ) -> list[dict[str, Any]]:
     """Return the messages to send back to the LLM."""
     if not tool_calls:
@@ -189,6 +189,6 @@ async def _run_tools(
         if call["name"] == "submit_analysis":
             content = json.dumps({"error": WRONG_ANSWER})
         else:
-            content = await run_tool(call["name"], call["arguments"], data_dir)
+            content = await run_tool(call["name"], call["arguments"], engine)
         messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
     return messages

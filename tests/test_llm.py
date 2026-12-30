@@ -2,10 +2,10 @@ import asyncio
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from typing import Any
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.llm import (
     LAST_TURN,
@@ -27,7 +27,6 @@ GOOD_REPLY = {
     "confidence": 80,
     "next_step": "Check the last deploy of web-bff.",
 }
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 ALERT = {"service": "web-bff", "alert_name": "HighErrorRate", "severity": "critical"}
 
 
@@ -95,9 +94,9 @@ class FakeMessages(Messages):
         self.saved.append((turn, message))
 
 
-def ask(context: object = None, messages: Messages | None = None) -> LLMResult:
+def ask(engine: AsyncEngine, context: object = None, messages: Messages | None = None) -> LLMResult:
     prompt = build_prompt(ALERT, context, {"queries": []})
-    return asyncio.run(ask_llm(prompt, DATA_DIR, messages or FakeMessages()))
+    return asyncio.run(ask_llm(prompt, engine, messages or FakeMessages()))
 
 
 def context_calls(*services: str) -> dict[str, Any]:
@@ -125,13 +124,13 @@ def llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_sends_the_prompt_with_the_key_and_the_model(
-    llm_env: None, monkeypatch: pytest.MonkeyPatch
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     server = start([submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url + "/")
     try:
         context = {"service": "web-bff", "notes": ["note one"]}
-        result = ask(context)
+        result = ask(engine, context)
     finally:
         stop(server)
 
@@ -172,13 +171,13 @@ def test_sends_the_tools_and_returns_the_tool_calls(
 
 
 def test_tool_results_go_back_to_the_llm_and_then_it_answers(
-    llm_env: None, monkeypatch: pytest.MonkeyPatch
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     asks = context_calls("web-frontend", "no-such-service")
     server = start([asks, submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = ask()
+        result = ask(engine)
     finally:
         stop(server)
 
@@ -194,11 +193,13 @@ def test_tool_results_go_back_to_the_llm_and_then_it_answers(
     assert json.loads(bad["content"]) == {"error": "unknown service: no-such-service"}
 
 
-def test_loop_stops_at_the_turn_limit(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_loop_stops_at_the_turn_limit(
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     server = start([context_calls("web-bff")] * (MAX_TURNS + 1))
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = ask()
+        result = ask(engine)
     finally:
         stop(server)
 
@@ -209,12 +210,12 @@ def test_loop_stops_at_the_turn_limit(llm_env: None, monkeypatch: pytest.MonkeyP
 
 
 def test_last_turn_asks_for_the_final_answer(
-    llm_env: None, monkeypatch: pytest.MonkeyPatch
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     server = start([context_calls("web-bff")] * (MAX_TURNS - 1) + [submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = ask()
+        result = ask(engine)
     finally:
         stop(server)
 
@@ -239,22 +240,24 @@ def test_answer_with_no_text_and_no_tool_call_is_an_error(
 
 
 def test_missing_setting_gives_an_error_and_no_call(
-    llm_env: None, monkeypatch: pytest.MonkeyPatch
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("LLM_API_KEY")
 
-    result = ask()
+    result = ask(engine)
 
     assert result["reply"] is None
     assert result["error"] == "LLM call failed: LLM_API_KEY is not set"
 
 
-def test_wrong_answer_is_sent_back(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_wrong_answer_is_sent_back(
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     wrong = submit(dict(GOOD_REPLY, confidence=500))
     server = start([wrong, submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = ask()
+        result = ask(engine)
     finally:
         stop(server)
 
@@ -265,12 +268,14 @@ def test_wrong_answer_is_sent_back(llm_env: None, monkeypatch: pytest.MonkeyPatc
     assert json.loads(error["content"]) == {"error": WRONG_ANSWER}
 
 
-def test_answer_as_text_is_not_accepted(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_answer_as_text_is_not_accepted(
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     text = json.dumps(GOOD_REPLY)
     server = start([text, submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = ask()
+        result = ask(engine)
     finally:
         stop(server)
 
@@ -280,11 +285,13 @@ def test_answer_as_text_is_not_accepted(llm_env: None, monkeypatch: pytest.Monke
     assert reminder == {"role": "user", "content": NO_TOOL_CALL}
 
 
-def test_only_wrong_answers_fail_the_job(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_only_wrong_answers_fail_the_job(
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     server = start([submit({"hypothesis": "x"})] * MAX_TURNS)
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        result = ask()
+        result = ask(engine)
     finally:
         stop(server)
 
@@ -292,12 +299,14 @@ def test_only_wrong_answers_fail_the_job(llm_env: None, monkeypatch: pytest.Monk
     assert result["stop_reason"] == "turn_limit"
 
 
-def test_saves_what_the_llm_saw_and_said(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_saves_what_the_llm_saw_and_said(
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     fake_messages = FakeMessages()
     server = start([context_calls("web-bff", "web-frontend"), "just text", submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        ask(messages=fake_messages)
+        ask(engine, messages=fake_messages)
     finally:
         stop(server)
 
@@ -316,13 +325,13 @@ def test_saves_what_the_llm_saw_and_said(llm_env: None, monkeypatch: pytest.Monk
 
 
 def test_failed_calls_are_saved_but_not_sent(
-    llm_env: None, monkeypatch: pytest.MonkeyPatch
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_messages = FakeMessages()
     server = start([{"content": None}, submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
-        ask(messages=fake_messages)
+        ask(engine, messages=fake_messages)
     finally:
         stop(server)
 
@@ -332,10 +341,12 @@ def test_failed_calls_are_saved_but_not_sent(
     assert server.requests[1]["body"]["messages"] == [saved[0]]
 
 
-def test_unreachable_llm_fails_the_job(llm_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unreachable_llm_fails_the_job(
+    engine: AsyncEngine, llm_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:9")
 
-    result = ask()
+    result = ask(engine)
 
     assert result["reply"] is None
     assert result["error"].startswith("LLM call failed")

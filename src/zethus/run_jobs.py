@@ -1,7 +1,6 @@
 import asyncio
 import json
 import logging
-from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -12,17 +11,17 @@ from zethus.messages import Messages
 log = logging.getLogger(__name__)
 
 
-async def start_pending_jobs(jobs: Jobs, engine: AsyncEngine, data_dir: Path) -> None:
+async def start_pending_jobs(jobs: Jobs, engine: AsyncEngine) -> None:
     for job_id in await jobs.take_pending():
-        asyncio.create_task(_run_job(job_id, jobs, engine, data_dir))
+        asyncio.create_task(_run_job(job_id, jobs, engine))
 
 
-async def _run_job(job_id: int, jobs: Jobs, engine: AsyncEngine, data_dir: Path) -> None:
+async def _run_job(job_id: int, jobs: Jobs, engine: AsyncEngine) -> None:
     alert = await jobs.get_alert(job_id)
     log.info("job %d started: %s", job_id, alert.get("service"))
     try:
         messages = Messages(engine, job_id)
-        result = await analyze(alert, data_dir, messages)
+        result = await analyze(alert, engine, messages)
     except Exception as error:
         log.exception("job %d failed", job_id)
         await jobs.mark_job_failed(job_id, f"{type(error).__name__}: {error}", "error")

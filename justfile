@@ -16,6 +16,10 @@ add-user email:
 migrate:
     uv run alembic upgrade head
 
+# Copies the service notes and the graph from the files in data/ to the database.
+load-context:
+    uv run python scripts/load_context.py
+
 # Makes an empty migration file. Example: just new-migration 0002 "Add tenants"
 new-migration number message:
     uv run alembic revision --rev-id {{number}} -m "{{message}}"
@@ -25,7 +29,7 @@ test:
 
 # ruff has no rule for file length, so awk checks that no file in src is over 200 lines.
 lint:
-    uv run python -m ruff check src tests checks migrations
+    uv run python -m ruff check src tests checks migrations scripts
     uv run python checks/functions.py
     @awk 'FNR == 201 { print FILENAME ": more than 200 lines"; bad = 1 } END { exit bad }' $(find src -name '*.py')
 

@@ -1,15 +1,14 @@
 import asyncio
 import threading
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from test_llm import ALERT, GOOD_REPLY, FakeMessages, start, stop, submit
 from test_queries import FakeLoki
 from zethus.analysis import analyze
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 
 
@@ -30,13 +29,16 @@ def llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_analyze_sends_context_and_logs_to_the_llm(
-    loki_env: FakeLoki, llm_env: None, monkeypatch: pytest.MonkeyPatch
+    engine: AsyncEngine,
+    loki_env: FakeLoki,
+    llm_env: None,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     server = start([submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
         messages = FakeMessages()
-        result = asyncio.run(analyze(ALERT, DATA_DIR, messages, NOW))
+        result = asyncio.run(analyze(ALERT, engine, messages, NOW))
     finally:
         stop(server)
 
@@ -46,7 +48,7 @@ def test_analyze_sends_context_and_logs_to_the_llm(
     assert "line 0 for" in prompt
 
 
-def test_unknown_service_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unknown_service_raises(engine: AsyncEngine) -> None:
     messages = FakeMessages()
     with pytest.raises(ValueError, match="unknown service"):
-        asyncio.run(analyze({"service": "no-such-service"}, DATA_DIR, messages, NOW))
+        asyncio.run(analyze({"service": "no-such-service"}, engine, messages, NOW))

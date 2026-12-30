@@ -6,9 +6,9 @@ together.
 
 | Layer | What it tells the agent | Who writes it | Where it lives |
 |---|---|---|---|
-| Infra graph | what depends on what, who owns it, the SLO | hand-written `graph.json` | JSON file |
+| Infra graph | what depends on what | hand-written `graph.json` | `services` and `dependencies` tables |
 | Past incidents | what broke before, and how it was fixed | hand-written from postmortems | JSON files |
-| System context | the team's notes: quirks, safe vs forbidden actions, fixed queries | the owning team | JSON/YAML files |
+| System context | the team's notes: quirks, safe vs forbidden actions, fixed queries | the owning team, in `data/context/*.json` | `service_notes` table, with the old versions |
 | Change events | what changed recently: deploys, config, flags | one webhook ingester (ArgoCD or GitHub Actions) | local DB |
 | Agent state | what the agent learned from its own jobs: alert stats, query usefulness, feedback counts | the system itself, auto-updated after each job | JSON file per service |
 
@@ -16,7 +16,8 @@ together.
 
 People write these files in Git, so every change goes through a review. The
 agent never writes to any of this. If knowledge is wrong or missing, the fix
-is a PR, not a prompt.
+is a PR, not a prompt. `just load-context` copies the service notes and the graph from
+the files to the database.
 
 The agent does not read the files directly either. It calls four small
 tools:
