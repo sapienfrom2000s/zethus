@@ -59,3 +59,23 @@ jobs:
       - run: docker build -t "$WEB" web
       - run: docker push "$BACKEND"
       - run: docker push "$WEB"
+
+  # ArgoCD deploys the version that is written in the proxmox-local repo.
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: sapienfrom2000s/proxmox-local
+          ssh-key: ${{ secrets.PROXMOX_LOCAL_DEPLOY_KEY }}
+      - run: |
+          sed -i -E "s#(ghcr.io/sapienfrom2000s/zethus-(backend|web)):.*#\1:$GITHUB_SHA#" k8s/zethus/*.yaml
+          if git diff --quiet; then
+            echo "This version is already set."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy zethus $GITHUB_SHA"
+          git push
