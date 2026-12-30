@@ -41,3 +41,21 @@ jobs:
       - run: just web-setup
       - run: just web-check
       - run: just web-test-browser
+
+  images:
+    needs: [checks, web]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      BACKEND: ghcr.io/sapienfrom2000s/zethus-backend:${{ github.sha }}
+      WEB: ghcr.io/sapienfrom2000s/zethus-web:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - run: docker build -t "$BACKEND" .
+      - run: docker build -t "$WEB" web
+      - run: docker push "$BACKEND"
+      - run: docker push "$WEB"
