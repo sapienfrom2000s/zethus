@@ -39,6 +39,38 @@ One job, with the alert, the result and each step of the analysis:
 - **It does not learn from past incidents.** Every analysis starts from zero,
   even if the same problem happened last week.
 
+## How we test it
+
+Unit tests run on every pull request. They do not tell us if the analysis is
+right. For that, we run Zethus on a real Kubernetes cluster and break things on
+purpose.
+
+The cluster runs on a mini PC at home. Its setup is in
+[proxmox-local](https://github.com/sapienfrom2000s/proxmox-local). Prometheus
+collects metrics, Loki keeps the logs, and Alertmanager sends the alerts.
+
+For each test:
+
+1. We break one thing in the cluster, for example stop a database. So we know the
+   real cause.
+2. Prometheus sees the problem, and Alertmanager sends the alert to Zethus.
+3. Zethus reads the service notes and the logs, and gives its analysis.
+4. We compare the analysis with the real cause.
+5. We save the alert, the logs and the real cause as an eval: a test that we can
+   run again after each change of the prompt or the model.
+
+| Part | Status |
+|---|---|
+| Zethus runs on the cluster, with Postgres | Done |
+| Each merge to `main` is deployed by itself, after the tests pass | Done |
+| Zethus can reach Loki and the LLM | Done |
+| Zethus can find the logs of one service | Not done: the logs in the cluster have no `service` label |
+| Alertmanager sends alerts to Zethus | Not done |
+| Service notes for the services in the cluster | Not done: the notes describe a sample shop |
+| Break things on purpose, and save the evals | Not done |
+
+How the evals are scored: [docs/testing.md](docs/testing.md).
+
 ## Setup
 
 You need [uv](https://docs.astral.sh/uv/), [just](https://github.com/casey/just),
