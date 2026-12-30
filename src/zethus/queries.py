@@ -2,10 +2,10 @@ import json
 import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TypedDict
 
 import httpx
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.context import fetch_context
 
@@ -80,10 +80,13 @@ async def _run_query(url: str, loki_query: str, query: LogQuery) -> QueryResult:
     return {"query": loki_query, "lines": lines, "note": note}
 
 
-async def query_logs(query: LogQuery, data_dir: Path, loki_url: str | None = None) -> LogsBundle:
+async def query_logs(
+    query: LogQuery, engine: AsyncEngine, loki_url: str | None = None
+) -> LogsBundle:
     url = loki_url or os.environ.get("LOKI_URL", "http://localhost:3100")
 
-    service = fetch_context(query.service, data_dir)["service"]
+    context = await fetch_context(query.service, engine)
+    service = context["service"]
     loki_query = '{service="' + service + '"}'
     if query.grep:
         # In Loki, |= means: give only the lines that have this text.

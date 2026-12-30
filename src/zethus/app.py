@@ -1,7 +1,6 @@
 import logging
 import os
 from datetime import timedelta
-from pathlib import Path
 
 from fastapi import FastAPI
 
@@ -22,8 +21,7 @@ def from_env() -> FastAPI:
     minutes = int(os.environ.get("ZETHUS_DEDUP_MINUTES", DEFAULT_DEDUP_MINUTES))
     if minutes <= 0:
         raise SystemExit("ZETHUS_DEDUP_MINUTES must be a positive whole number")
-    data_dir = Path(os.environ.get("ZETHUS_DATA_DIR", "data"))
-    return create_app(open_db(), token, timedelta(minutes=minutes), data_dir)
+    return create_app(open_db(), token, timedelta(minutes=minutes))
 
 
 app = from_env()

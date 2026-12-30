@@ -41,11 +41,11 @@ tools:
 
 The LLM cannot write the log query. The code builds it and puts the search text
 in quotes, so the text cannot change the service. The code checks the time
-window, and checks the service name against `data/graph.json` before it runs
+window, and checks that the service name is in the `services` table before it runs
 anything. An unknown service, an unknown tool or any extra field returns an
 error to the LLM.
 
-So the LLM can read the notes and logs of everything in `graph.json`, also
+So the LLM can read the notes and logs of everything in the `services` table, also
 `postgres` and `redis`, not only the service in the alert. This includes
 normal log lines. If they have customer data or a secret, the LLM provider gets
 it. The code stops the run after 5 LLM calls.

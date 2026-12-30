@@ -34,5 +34,5 @@ async def receive_alerts(request: Request) -> JSONResponse:
         )
     except InvalidPayload as error:
         raise HTTPException(400, str(error)) from error
-    await start_pending_jobs(state.jobs, state.engine, state.data_dir)
+    await start_pending_jobs(state.jobs, state.engine)
     return JSONResponse(response, status)

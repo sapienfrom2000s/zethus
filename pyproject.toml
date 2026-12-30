@@ -55,7 +55,7 @@ max-args = 4
 
 [tool.mypy]
 strict = true
-files = ["src"]
+files = ["src", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

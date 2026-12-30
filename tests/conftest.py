@@ -1,12 +1,15 @@
+import asyncio
 import os
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from scripts.load_context import load_context
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 ALEMBIC = Config(toml_file=Path(__file__).resolve().parent.parent / "pyproject.toml")
 
 
@@ -14,7 +17,7 @@ ALEMBIC = Config(toml_file=Path(__file__).resolve().parent.parent / "pyproject.t
 def engine(
     request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncEngine:
-    """An empty database. A test that uses it runs once on SQLite and once on Postgres."""
+    """A database with the sample services. Each test runs on SQLite and on Postgres."""
     url = f"sqlite+aiosqlite:///{tmp_path}/test.sqlite3"
     if request.param == "postgres":
         url = os.environ.get("ZETHUS_TEST_DATABASE_URL", "")
@@ -27,4 +30,6 @@ def engine(
     command.downgrade(ALEMBIC, "base")
     command.upgrade(ALEMBIC, "head")
     # Each asyncio.run has its own event loop, and a connection cannot move to another one.
-    return create_async_engine(url, poolclass=NullPool)
+    engine = create_async_engine(url, poolclass=NullPool)
+    asyncio.run(load_context(engine, DATA_DIR))
+    return engine

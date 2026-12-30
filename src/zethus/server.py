@@ -1,7 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -30,7 +29,6 @@ def create_app(
     engine: AsyncEngine,
     webhook_token: str | None = None,
     dedup_window: timedelta = timedelta(minutes=DEFAULT_DEDUP_MINUTES),
-    data_dir: Path = Path("data"),
 ) -> FastAPI:
     app = FastAPI(
         lifespan=lifespan,
@@ -43,7 +41,6 @@ def create_app(
     app.state.engine = engine
     app.state.webhook_token = webhook_token
     app.state.dedup_window = dedup_window
-    app.state.data_dir = data_dir
     app.include_router(jobs_api.router)
     app.include_router(login.router)
     app.include_router(webhook.router)

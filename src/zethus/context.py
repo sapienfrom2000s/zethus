@@ -1,12 +1,13 @@
 import json
-from pathlib import Path
 from typing import TypedDict
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 class Dependency(TypedDict):
     id: str
     kind: str
-    owner: str
 
 
 class ContextBundle(TypedDict):
@@ -16,27 +17,33 @@ class ContextBundle(TypedDict):
     depends_on: list[Dependency]
 
 
-def fetch_context(service_id: str, data_dir: Path) -> ContextBundle:
-    graph = json.loads((data_dir / "graph.json").read_text())
-    nodes = {}
-    for node in graph["nodes"]:
-        nodes[node["id"]] = node
-
-    service = nodes.get(service_id)
-    if service is None:
-        raise ValueError(f"unknown service: {service_id}")
-
-    context = json.loads((data_dir / "context" / f"{service_id}.json").read_text())
-
-    dependencies: list[Dependency] = []
-    for name in service.get("depends_on", []):
-        node = nodes[name]
-        dependencies.append(
-            {"id": name, "kind": node["kind"], "owner": node.get("owner", "")}
+async def fetch_context(service_name: str, engine: AsyncEngine) -> ContextBundle:
+    async with engine.begin() as conn:
+        result = await conn.execute(
+            text(
+                "SELECT services.id, services.what_it_does, service_notes.notes"
+                " FROM services JOIN service_notes ON service_notes.service_id = services.id"
+                " WHERE services.name = :name ORDER BY service_notes.id DESC LIMIT 1"
+            ),
+            {"name": service_name},
         )
+        service = result.first()
+        if service is None:
+            raise ValueError(f"unknown service: {service_name}")
+        rows = await conn.execute(
+            text(
+                "SELECT services.name, services.kind"
+                " FROM dependencies JOIN services ON services.id = dependencies.depends_on_id"
+                " WHERE dependencies.service_id = :id ORDER BY services.name"
+            ),
+            {"id": service.id},
+        )
+    dependencies: list[Dependency] = []
+    for name, kind in rows:
+        dependencies.append({"id": name, "kind": kind})
     return {
-        "service": service_id,
-        "what_it_does": context["what_it_does"],
-        "notes": context["notes"],
+        "service": service_name,
+        "what_it_does": service.what_it_does,
+        "notes": json.loads(service.notes),
         "depends_on": dependencies,
     }

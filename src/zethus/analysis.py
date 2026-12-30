@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
+
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.context import fetch_context
 from zethus.llm import LLMResult, ask_llm, build_prompt
@@ -11,14 +12,14 @@ FIRST_WINDOW = timedelta(hours=6)
 
 async def analyze(
     alert: dict[str, str],
-    data_dir: Path,
+    engine: AsyncEngine,
     messages: Messages,
     now: datetime | None = None,
 ) -> LLMResult:
     """Run the whole analysis for one alert and return what the LLM said."""
     now = now or datetime.now(UTC)
-    context = fetch_context(alert["service"], data_dir)
+    context = await fetch_context(alert["service"], engine)
     first_query = LogQuery(alert["service"], now - FIRST_WINDOW, now)
-    logs = await query_logs(first_query, data_dir)
+    logs = await query_logs(first_query, engine)
     prompt = build_prompt(alert, context, logs)
-    return await ask_llm(prompt, data_dir, messages)
+    return await ask_llm(prompt, engine, messages)

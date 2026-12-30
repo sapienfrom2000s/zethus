@@ -22,7 +22,6 @@ from zethus.server import create_app
 FIXTURES = Path(__file__).parent / "fixtures" / "alertmanager"
 NOW = datetime(2026, 12, 3, 10, 16, tzinfo=UTC)
 WINDOW = timedelta(minutes=15)
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def load(name: str) -> bytes:
@@ -123,7 +122,7 @@ def test_one_alert_per_job(engine: AsyncEngine) -> None:
 
 
 def make_app(engine: AsyncEngine, webhook_token: str | None = None) -> FastAPI:
-    return create_app(engine, webhook_token, data_dir=DATA_DIR)
+    return create_app(engine, webhook_token)
 
 
 def post(

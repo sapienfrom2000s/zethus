@@ -1,6 +1,7 @@
 import json
 from datetime import UTC, datetime
-from pathlib import Path
+
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.context import fetch_context
 from zethus.queries import LogQuery, query_logs
@@ -77,15 +78,15 @@ TOOLS: list[dict[str, object]] = [
 ]
 
 
-async def run_tool(name: str, arguments: str, data_dir: Path) -> str:
+async def run_tool(name: str, arguments: str, engine: AsyncEngine) -> str:
     """Return the result as JSON. A bad request from the LLM returns an error, never raises."""
     try:
         result: object
         if name == "get_service_context":
             values = _read_arguments(arguments, required=["service"], optional=[])
-            result = fetch_context(values["service"], data_dir)
+            result = await fetch_context(values["service"], engine)
         elif name == "query_logs":
-            result = await query_logs(_read_log_query(arguments), data_dir)
+            result = await query_logs(_read_log_query(arguments), engine)
         else:
             raise ValueError(f"unknown tool: {name}")
     except ValueError as error:
