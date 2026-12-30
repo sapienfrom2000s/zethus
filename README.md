@@ -39,25 +39,33 @@ One job, with the alert, the result and each step of the analysis:
 - **It does not learn from past incidents.** Every analysis starts from zero,
   even if the same problem happened last week.
 
-## How we test it
+## Evals on a real cluster
 
-Unit tests run on every pull request. They do not tell us if the analysis is
-right. For that, we run Zethus on a real Kubernetes cluster and break things on
-purpose.
+An eval checks if the analysis from Zethus is right. Sample data is not enough
+for this. So we run Zethus on a real Kubernetes cluster, break things there on
+purpose, and see if it finds the cause.
 
-The cluster runs on a mini PC at home. Its setup is in
-[proxmox-local](https://github.com/sapienfrom2000s/proxmox-local). Prometheus
-collects metrics, Loki keeps the logs, and Alertmanager sends the alerts.
+How it is set up:
 
-For each test:
+| Part | What it does |
+|---|---|
+| Kubernetes cluster on a mini PC at home | Runs Zethus and the services that we break. Its setup is in [proxmox-local](https://github.com/sapienfrom2000s/proxmox-local) |
+| Prometheus and Alertmanager | Prometheus collects metrics and finds problems. Alertmanager sends the alerts |
+| Loki | Keeps the logs that Zethus reads |
+| ArgoCD | Deploys each new version of Zethus after it is merged to `main` and the tests pass. So we always check the latest version |
+
+For each eval:
 
 1. We break one thing in the cluster, for example stop a database. So we know the
    real cause.
 2. Prometheus sees the problem, and Alertmanager sends the alert to Zethus.
 3. Zethus reads the service notes and the logs, and gives its analysis.
 4. We compare the analysis with the real cause.
-5. We save the alert, the logs and the real cause as an eval: a test that we can
-   run again after each change of the prompt or the model.
+5. We save the alert, the logs and the real cause. Then we can run the same case
+   again after each change of the prompt or the model, and see if the answers get
+   better or worse.
+
+What is done now:
 
 | Part | Status |
 |---|---|
@@ -67,7 +75,7 @@ For each test:
 | Zethus can find the logs of one service | Not done: the logs in the cluster have no `service` label |
 | Alertmanager sends alerts to Zethus | Not done |
 | Service notes for the services in the cluster | Not done: the notes describe a sample shop |
-| Break things on purpose, and save the evals | Not done |
+| Break things on purpose, and save the cases | Not done |
 
 How the evals are scored: [docs/testing.md](docs/testing.md).
 
