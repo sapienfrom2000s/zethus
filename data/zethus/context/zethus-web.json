@@ -1,0 +1,4 @@
+{
+  "what_it_does": "Shows the Zethus pages and passes /api/ requests to zethus-backend.",
+  "notes": []
+}
