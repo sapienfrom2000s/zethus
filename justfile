@@ -10,7 +10,7 @@ serve host="127.0.0.1" port="8080":
     uv run uvicorn zethus.app:app --host {{host}} --port {{port}}
 
 add-user email:
-    uv run python -m zethus.add_user {{email}}
+    uv run python scripts/add_user.py {{email}}
 
 # Creates the tables, or changes them to the newest version.
 migrate:
