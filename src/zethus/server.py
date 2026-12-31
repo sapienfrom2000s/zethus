@@ -7,9 +7,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.exceptions import HTTPException
 
-from zethus import jobs_api, login, webhook
 from zethus.jobs import Jobs
-from zethus.login import SESSION_COOKIE
+from zethus.routes import jobs, login, webhook
+from zethus.routes.login import SESSION_COOKIE
 from zethus.users import Users
 
 DEFAULT_DEDUP_MINUTES = 15
@@ -41,7 +41,7 @@ def create_app(
     app.state.engine = engine
     app.state.webhook_token = webhook_token
     app.state.dedup_window = dedup_window
-    app.include_router(jobs_api.router)
+    app.include_router(jobs.router)
     app.include_router(login.router)
     app.include_router(webhook.router)
     return app

@@ -1,4 +1,4 @@
-"""Add a user: python -m zethus.add_user person@example.com"""
+"""Add a user: python scripts/add_user.py person@example.com"""
 
 import asyncio
 import getpass
