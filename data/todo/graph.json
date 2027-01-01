@@ -1,0 +1,22 @@
+{
+  "nodes": [
+    {
+      "id": "todo-web",
+      "kind": "service",
+      "depends_on": ["todo-api"]
+    },
+    {
+      "id": "todo-api",
+      "kind": "service",
+      "depends_on": ["todo-postgres", "redis"]
+    },
+    {
+      "id": "todo-postgres",
+      "kind": "infrastructure"
+    },
+    {
+      "id": "redis",
+      "kind": "infrastructure"
+    }
+  ]
+}

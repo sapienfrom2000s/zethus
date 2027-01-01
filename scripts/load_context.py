@@ -22,8 +22,11 @@ async def load_context(engine: AsyncEngine, data_dir: Path) -> None:
             await _save_notes(conn, service_id, json.dumps(context["notes"]))
             ids[node["id"]] = service_id
 
-        await conn.execute(text("DELETE FROM dependencies"))
         for node in nodes:
+            # Only this service: the other services can be from another folder.
+            await conn.execute(
+                text("DELETE FROM dependencies WHERE service_id = :id"), {"id": ids[node["id"]]}
+            )
             for name in node.get("depends_on", []):
                 await conn.execute(
                     text(
