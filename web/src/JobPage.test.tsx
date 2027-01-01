@@ -49,6 +49,7 @@ function job(changes: Partial<JobDetails>): JobDetails {
 
 test('shows the alert, the answer and every step in order', async () => {
   const messages = [
+    { id: 0, turn: 1, role: 'system', text: 'You help.\nRules', tool_calls: [] },
     { id: 1, turn: 1, role: 'user', text: 'the prompt', tool_calls: [] },
     {
       id: 2,
@@ -73,6 +74,7 @@ test('shows the alert, the answer and every step in order', async () => {
     [...step.children].map((part) => part.textContent),
   )
   expect(steps).toEqual([
+    ['System prompt', 'You help.', '2 lines'],
     ['Alert', 'Sent the alert, the notes and the logs to the LLM', '1 line'],
     ['LLM', 'Asked for the logs of postgres', '4 lines'],
     ['Tool', 'Gave the logs of postgres', '4 lines'],

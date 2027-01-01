@@ -19,6 +19,7 @@ from zethus.llm import (
     check_reply,
 )
 from zethus.messages import Messages
+from zethus.system_prompt import INSTRUCTIONS
 from zethus.tools import SUBMIT_ANALYSIS, TOOLS
 
 GOOD_REPLY = {
@@ -140,7 +141,8 @@ def test_sends_the_prompt_with_the_key_and_the_model(
     assert request["authorization"] == "Bearer test-key"
     assert request["headers"]["x-opencode-session"]
     assert request["body"]["model"] == "test-model"
-    (message,) = request["body"]["messages"]
+    system, message = request["body"]["messages"]
+    assert system == {"role": "system", "content": INSTRUCTIONS}
     assert message["role"] == "user"
     assert result["stop_reason"] == "answered"
     assert "note one" in message["content"]
@@ -183,7 +185,7 @@ def test_tool_results_go_back_to_the_llm_and_then_it_answers(
 
     assert result["reply"] == GOOD_REPLY
     assert result["stop_reason"] == "answered"
-    prompt, sent_back, good, bad = server.requests[1]["body"]["messages"]
+    _, prompt, sent_back, good, bad = server.requests[1]["body"]["messages"]
     assert prompt["role"] == "user"
     assert sent_back == asks
     assert good["role"] == bad["role"] == "tool"
@@ -262,7 +264,7 @@ def test_wrong_answer_is_sent_back(
         stop(server)
 
     assert result["reply"] == GOOD_REPLY
-    _, sent_back, error = server.requests[1]["body"]["messages"]
+    _, _, sent_back, error = server.requests[1]["body"]["messages"]
     assert sent_back == wrong
     assert error["tool_call_id"] == "call_submit"
     assert json.loads(error["content"]) == {"error": WRONG_ANSWER}
@@ -280,7 +282,7 @@ def test_answer_as_text_is_not_accepted(
         stop(server)
 
     assert result["reply"] == GOOD_REPLY
-    _, sent_back, reminder = server.requests[1]["body"]["messages"]
+    _, _, sent_back, reminder = server.requests[1]["body"]["messages"]
     assert sent_back == {"role": "assistant", "content": text}
     assert reminder == {"role": "user", "content": NO_TOOL_CALL}
 
@@ -312,6 +314,7 @@ def test_saves_what_the_llm_saw_and_said(
 
     saved = fake_messages.saved
     assert [(turn, message["role"]) for turn, message in saved] == [
+        (1, "system"),
         (1, "user"),
         (1, "assistant"),
         (1, "tool"),
@@ -336,9 +339,9 @@ def test_failed_calls_are_saved_but_not_sent(
         stop(server)
 
     saved = [message for _, message in fake_messages.saved]
-    assert [message["role"] for message in saved] == ["user", "error", "assistant"]
-    assert saved[1]["content"].startswith("LLM call failed")
-    assert server.requests[1]["body"]["messages"] == [saved[0]]
+    assert [message["role"] for message in saved] == ["system", "user", "error", "assistant"]
+    assert saved[2]["content"].startswith("LLM call failed")
+    assert server.requests[1]["body"]["messages"] == saved[:2]
 
 
 def test_unreachable_llm_fails_the_job(
@@ -382,10 +385,9 @@ def test_confidence_1_and_100_are_accepted() -> None:
         assert check_reply(json.dumps(reply)) == reply
 
 
-def test_prompt_holds_the_instructions_and_the_input() -> None:
+def test_prompt_holds_the_input() -> None:
     prompt = build_prompt(ALERT, {"notes": ["note one"]}, {"queries": [{"lines": ["a line"]}]})
 
-    assert prompt.startswith("You help the on-call engineer")
     assert '"alert"' in prompt
     assert "note one" in prompt
     assert "a line" in prompt

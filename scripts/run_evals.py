@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from zethus.llm import ask_llm, build_prompt, call_llm
 from zethus.messages import Messages
 
+SETUP_NOTES = Path("data/todo/setup-notes.txt")
 RUNS = 5
 MIN_RIGHT = 4
 # The LLM writes these a little differently each time, so we do not compare them.
@@ -91,7 +92,8 @@ async def check_answer(real_cause: str, hypothesis: object) -> tuple[bool, str]:
 
 async def run_once(case: dict[str, Any], engine: AsyncEngine) -> bool:
     prompt = build_prompt(case["alert"], case["service_context"], case["logs"])
-    result = await ask_llm(prompt, engine, NoMessages(engine, job_id=0))
+    messages = NoMessages(engine, job_id=0)
+    result = await ask_llm(prompt, engine, messages, SETUP_NOTES.read_text())
     if result["reply"] is None:
         print(f"  wrong: no answer, {result['error']}\n")
         return False

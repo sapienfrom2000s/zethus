@@ -127,5 +127,5 @@ def test_llm_can_use_only_the_listed_tools(
     sent = [tool["function"]["name"] for tool in server.requests[0]["body"]["tools"]]
     assert sent == [tool["function"]["name"] for tool in TOOLS] + ["pods_get"]
     messages = server.requests[2]["body"]["messages"]
-    assert json.loads(messages[2]["content"]) == {"result": "web is waiting: ImagePullBackOff"}
-    assert json.loads(messages[4]["content"]) == {"error": "unknown tool: pods_delete"}
+    assert json.loads(messages[3]["content"]) == {"result": "web is waiting: ImagePullBackOff"}
+    assert json.loads(messages[5]["content"]) == {"error": "unknown tool: pods_delete"}

@@ -247,7 +247,7 @@ def test_webhook_starts_the_analysis_and_stores_the_reply(
     assert row["status"] == "done"
     assert json.loads(row["reply"]) == GOOD_REPLY
     assert row["stop_reason"] == "answered"
-    prompt, answer = rows(engine, "messages")
+    _, prompt, answer = rows(engine, "messages")
     assert (prompt["job_id"], prompt["role"], answer["role"]) == (row["id"], "user", "assistant")
     assert "web-bff" in prompt["content"]
     assert "test-key" not in prompt["content"] + answer["content"]

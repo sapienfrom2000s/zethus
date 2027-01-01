@@ -1,0 +1,28 @@
+Everything runs on one Kubernetes cluster with three nodes: cp, alpha and beta.
+Each system has its own namespace. Ask the Kubernetes tools only for the namespace of the alert.
+
+Deploys:
+- All Kubernetes files are in the Git repository sapienfrom2000s/proxmox-local.
+- Argo CD applies each change in Git on its own, and undoes changes made by hand in the cluster.
+- You cannot read the Git repository.
+
+Logs:
+- The service name in the logs is the "app" label of the pod.
+
+System: to-do app. Namespace: todo. Argo CD application: todo.
+- Requests go from the browser to todo-web (nginx), and from there to todo-api (Flask).
+- todo-api saves the to-dos in todo-postgres, and keeps a copy of the list in redis for 10 seconds.
+- todo-web, todo-api and redis are Deployments. todo-postgres is a StatefulSet.
+- Each service normally runs 1 pod.
+- todo-api has an init container, create-table, which needs todo-postgres.
+- todo-api reads the addresses of redis and todo-postgres from the ConfigMap todo-api-config.
+- todo-postgres keeps its data on the disk of the node alpha, so it can run only there.
+- redis keeps no data on disk. Its memory limit is 100 MB, and it deletes old keys when it is full.
+
+System: Zethus. Namespace: zethus. Argo CD application: zethus.
+- Requests go from the browser to zethus-web (nginx), and from there to zethus-backend.
+- zethus-backend saves its data in zethus-postgres.
+- zethus-web and zethus-backend are Deployments. zethus-postgres is a StatefulSet.
+- Each service normally runs 1 pod.
+- zethus-backend has an init container, prepare-database, which needs zethus-postgres.
+- zethus-postgres keeps its data on the disk of the node alpha, so it can run only there.

@@ -51,8 +51,14 @@ def test_one_tool_call_and_then_the_answer(
     assert job["status"] == "done"
     assert job["stop_reason"] == "answered"
     assert json.loads(job["reply"]) == GOOD_REPLY
-    assert saved_steps(engine) == [(1, "user"), (1, "assistant"), (1, "tool"), (2, "assistant")]
-    tool_result = json.loads(rows(engine, "messages")[2]["content"])
+    assert saved_steps(engine) == [
+        (1, "system"),
+        (1, "user"),
+        (1, "assistant"),
+        (1, "tool"),
+        (2, "assistant"),
+    ]
+    tool_result = json.loads(rows(engine, "messages")[3]["content"])
     assert json.loads(tool_result["content"])["service"] == "web-frontend"
 
 
@@ -66,7 +72,7 @@ def test_llm_that_always_asks_for_more_stops_at_the_turn_limit(
     assert job["status"] == "failed"
     assert job["stop_reason"] == "turn_limit"
     assert json.loads(job["reply"]) == {"error": f"no final answer in {MAX_TURNS} turns"}
-    expected = [(1, "user")]
+    expected = [(1, "system"), (1, "user")]
     for turn in range(1, MAX_TURNS + 1):
         if turn == MAX_TURNS:
             expected.append((turn, "user"))
@@ -84,8 +90,14 @@ def test_unknown_service_goes_back_to_the_llm_and_then_it_answers(
     assert job["status"] == "done"
     assert job["stop_reason"] == "answered"
     assert json.loads(job["reply"]) == GOOD_REPLY
-    assert saved_steps(engine) == [(1, "user"), (1, "assistant"), (1, "tool"), (2, "assistant")]
-    tool_result = json.loads(rows(engine, "messages")[2]["content"])
+    assert saved_steps(engine) == [
+        (1, "system"),
+        (1, "user"),
+        (1, "assistant"),
+        (1, "tool"),
+        (2, "assistant"),
+    ]
+    tool_result = json.loads(rows(engine, "messages")[3]["content"])
     assert json.loads(tool_result["content"]) == {"error": "unknown service: no-such-service"}
     assert llm.requests[1]["body"]["messages"][-1] == tool_result
 
@@ -101,4 +113,4 @@ def test_two_failed_llm_calls_fail_the_job(
     assert job["status"] == "failed"
     assert job["stop_reason"] == "error"
     assert "LLM call failed" in json.loads(job["reply"])["error"]
-    assert saved_steps(engine) == [(1, "user"), (1, "error"), (2, "error")]
+    assert saved_steps(engine) == [(1, "system"), (1, "user"), (1, "error"), (2, "error")]
