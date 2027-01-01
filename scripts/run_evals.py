@@ -5,6 +5,7 @@ The LLM is real. The tool results come from the case file, not from the cluster.
 
 import asyncio
 import json
+import sys
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -15,6 +16,7 @@ from zethus.llm import ask_llm, build_prompt, call_llm
 from zethus.messages import Messages
 
 RUNS = 5
+MIN_RIGHT = 4
 # The LLM writes these a little differently each time, so we do not compare them.
 IGNORED_ARGUMENTS = {"limit", "start", "end", "grep"}
 
@@ -100,7 +102,8 @@ async def run_once(case: dict[str, Any], engine: AsyncEngine) -> bool:
     return right
 
 
-async def run_case(path: Path, engine: AsyncEngine) -> None:
+async def run_case(path: Path, engine: AsyncEngine) -> int:
+    """Return how many runs were right."""
     case = json.loads(path.read_text())
     tools = SavedTools(case)
     print(path.stem)
@@ -112,14 +115,20 @@ async def run_case(path: Path, engine: AsyncEngine) -> None:
         results = await asyncio.gather(*[run_once(case, engine) for _ in range(RUNS)])
     for call in tools.not_saved:
         print(f"  no saved data for: {call}")
-    print(f"{path.stem}: {results.count(True)} of {RUNS} right\n")
+    score = results.count(True)
+    print(f"{path.stem}: {score} of {RUNS} right\n")
+    return score
 
 
 async def main() -> None:
     engine = create_async_engine("sqlite+aiosqlite://")
+    failed = False
     for path in sorted(Path("evals").glob("*.json")):
-        await run_case(path, engine)
+        if await run_case(path, engine) < MIN_RIGHT:
+            failed = True
     await engine.dispose()
+    if failed:
+        sys.exit(f"a case has less than {MIN_RIGHT} right answers")
 
 
 if __name__ == "__main__":
