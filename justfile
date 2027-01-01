@@ -36,8 +36,9 @@ lint:
 typecheck:
     uv run python -m mypy
 
+# Needs the LLM_ settings. Each run costs LLM calls.
 eval:
-    @echo "eval set not ready yet: needs 10-20 incident fixtures (see docs/testing.md)"; exit 1
+    uv run python scripts/run_evals.py
 
 # Starts local Loki, then keeps adding sample log lines. Runs until Ctrl+C.
 stream-logs:

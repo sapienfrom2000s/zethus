@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 720" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1f2328">
+  <title>What happens when we run one eval</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2328"/>
+    </marker>
+  </defs>
+  <rect width="1260" height="720" fill="#ffffff"/>
+
+  <!-- the case file -->
+  <rect x="30" y="30" width="330" height="520" rx="12" fill="#f3f7fd" stroke="#4a78b8" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="195" y="60" text-anchor="middle" font-weight="bold" fill="#2f5b98">Case file</text>
+  <text x="195" y="82" text-anchor="middle" fill="#2f5b98">evals/redis-zero-pods.json</text>
+
+  <!-- boxes -->
+  <g fill="#ffffff" stroke="#1f2328" stroke-width="2">
+    <rect x="55" y="105" width="280" height="85" rx="12"/>
+    <rect x="55" y="235" width="280" height="110" rx="12"/>
+    <rect x="55" y="440" width="280" height="85" rx="12" stroke="#b3382c"/>
+    <rect x="560" y="105" width="230" height="260" rx="12" stroke="#4a78b8" stroke-width="3"/>
+    <rect x="1010" y="105" width="220" height="420" rx="12" stroke="#7a4fb0" stroke-width="3"/>
+    <rect x="560" y="440" width="230" height="85" rx="12" stroke="#2c7a44"/>
+    <rect x="560" y="605" width="230" height="85" rx="12" stroke="#2c7a44"/>
+  </g>
+
+  <!-- box text -->
+  <g text-anchor="middle">
+    <text x="195" y="142" font-weight="bold">Alert</text>
+    <text x="195" y="167">with service notes and logs</text>
+    <text x="195" y="273" font-weight="bold">Saved tool results</text>
+    <text x="195" y="298">pods, events, deployments</text>
+    <text x="195" y="323">copied from the cluster once</text>
+    <text x="195" y="477" font-weight="bold">Real cause</text>
+    <text x="195" y="502">Redis was set to 0 pods in Git</text>
+    <text x="675" y="217" font-weight="bold">Zethus</text>
+    <text x="675" y="242">our app, sends the data</text>
+    <text x="675" y="267">and runs the tools</text>
+    <text x="1120" y="302" font-weight="bold">LLM</text>
+    <text x="1120" y="327">outside service,</text>
+    <text x="1120" y="352">finds the cause</text>
+    <text x="675" y="477" font-weight="bold">Check</text>
+    <text x="675" y="502">is the answer right?</text>
+    <text x="675" y="642" font-weight="bold">Score</text>
+    <text x="675" y="667">5 runs, like 4 of 5</text>
+  </g>
+
+  <!-- arrows -->
+  <g fill="none" stroke="#1f2328" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M335 147 H558"/>
+    <path d="M790 147 H1008"/>
+    <path d="M1010 200 H792"/>
+    <path d="M560 265 H337"/>
+    <path d="M335 318 H558"/>
+    <path d="M790 285 H1008"/>
+    <path d="M1010 338 H792"/>
+    <path d="M675 365 V438"/>
+    <path d="M335 482 H558"/>
+    <path d="M790 465 H1008"/>
+    <path d="M1010 508 H792"/>
+    <path d="M675 525 V603"/>
+  </g>
+
+  <!-- arrow text -->
+  <g text-anchor="middle">
+    <text x="460" y="137">1. same alert again</text>
+    <text x="900" y="137">2. alert and logs</text>
+    <text x="900" y="190">3. asks for data</text>
+    <text x="460" y="255">4. looks in the file</text>
+    <text x="460" y="308">5. saved copy</text>
+    <text x="900" y="275">6. saved copy</text>
+    <text x="900" y="328">7. answer</text>
+    <text x="460" y="472">9. real cause</text>
+    <text x="900" y="455">10. same cause?</text>
+    <text x="900" y="498">11. right or wrong</text>
+  </g>
+  <text x="687" y="408">8. answer</text>
+  <text x="687" y="570">12. result</text>
+
+  <!-- notes -->
+  <text x="30" y="600" font-weight="bold">The cluster and the MCP server are not used.</text>
+  <text x="30" y="625">Steps 3 to 6 can happen more than once.</text>
+  <text x="30" y="650">If the LLM asks for data that is not in the file,</text>
+  <text x="30" y="675">it gets "no saved data" and continues.</text>
+</svg>
