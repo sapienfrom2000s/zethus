@@ -24,3 +24,7 @@ just eval
 
 Each case runs 5 times. This is about 20 LLM calls for one case, and the
 provider can charge for them.
+
+It fails if a case has less than 4 right answers. GitHub runs it every day at
+about 9:00 in India, and the Actions tab shows the scores. It needs the
+repository secret `LLM_API_KEY`.

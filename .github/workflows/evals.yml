@@ -1,0 +1,25 @@
+name: Evals
+
+on:
+  schedule:
+    - cron: "30 3 * * *" # 9:00 in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.11"
+      - uses: extractions/setup-just@v4
+      - run: just setup
+      - run: just eval
+        env:
+          LLM_BASE_URL: https://opencode.ai/zen/go/v1
+          LLM_MODEL: gpt-6-luna
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
