@@ -3,11 +3,13 @@ import threading
 from datetime import UTC, datetime
 
 import pytest
+from scripts.save_setup_notes import save_setup_notes
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from test_llm import ALERT, GOOD_REPLY, FakeMessages, start, stop, submit
 from test_queries import FakeLoki
 from zethus.analysis import analyze
+from zethus.system_prompt import INSTRUCTIONS
 
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 
@@ -34,6 +36,7 @@ def test_analyze_sends_context_and_logs_to_the_llm(
     llm_env: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    asyncio.run(save_setup_notes("Everything runs on Kubernetes.", engine))
     server = start([submit(GOOD_REPLY)])
     monkeypatch.setenv("LLM_BASE_URL", server.url)
     try:
@@ -43,7 +46,10 @@ def test_analyze_sends_context_and_logs_to_the_llm(
         stop(server)
 
     assert result["reply"] == GOOD_REPLY
-    prompt = server.requests[0]["body"]["messages"][0]["content"]
+    system, user = server.requests[0]["body"]["messages"]
+    assert system["content"].startswith(INSTRUCTIONS)
+    assert system["content"].endswith("Everything runs on Kubernetes.")
+    prompt = user["content"]
     assert "All the data is in postgres" in prompt
     assert "line 0 for" in prompt
 

@@ -20,6 +20,10 @@ migrate:
 load-context:
     uv run python scripts/load_context.py
 
+# Saves the text of the file as the setup notes. The LLM gets them in the system prompt.
+save-setup-notes file:
+    uv run python scripts/save_setup_notes.py {{file}}
+
 # Makes an empty migration file. Example: just new-migration 0002 "Add tenants"
 new-migration number message:
     uv run alembic revision --rev-id {{number}} -m "{{message}}"

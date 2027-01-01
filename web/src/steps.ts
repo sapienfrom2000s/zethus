@@ -1,22 +1,23 @@
 import type { Message, ToolCall } from './api.ts'
 
 const LABELS: Record<string, string> = {
+  system: 'System prompt',
   user: 'Zethus',
   assistant: 'LLM',
   tool: 'Tool',
   error: 'Error',
 }
 
-export function label(message: Message, isFirst: boolean): string {
-  if (isFirst) {
+export function label(message: Message, isAlert: boolean): string {
+  if (isAlert) {
     return 'Alert'
   }
   return LABELS[message.role] ?? message.role
 }
 
 // One line that says what happened in this step.
-export function summary(message: Message, isFirst: boolean): string {
-  if (isFirst) {
+export function summary(message: Message, isAlert: boolean): string {
+  if (isAlert) {
     return 'Sent the alert, the notes and the logs to the LLM'
   }
   if (message.tool_calls.length > 0) {

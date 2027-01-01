@@ -6,6 +6,7 @@ from zethus.context import fetch_context
 from zethus.llm import LLMResult, ask_llm, build_prompt
 from zethus.messages import Messages
 from zethus.queries import LogQuery, query_logs
+from zethus.system_prompt import fetch_setup_notes
 
 FIRST_WINDOW = timedelta(hours=6)
 
@@ -22,4 +23,5 @@ async def analyze(
     first_query = LogQuery(alert["service"], now - FIRST_WINDOW, now)
     logs = await query_logs(first_query, engine)
     prompt = build_prompt(alert, context, logs)
-    return await ask_llm(prompt, engine, messages)
+    setup_notes = await fetch_setup_notes(engine)
+    return await ask_llm(prompt, engine, messages, setup_notes)
