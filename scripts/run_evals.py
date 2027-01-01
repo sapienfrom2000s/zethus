@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from zethus.llm import ask_llm, build_prompt, call_llm
 from zethus.messages import Messages
 
-# All the cases are from the to-do app.
 SETUP_NOTES = Path("data/todo/setup-notes.txt")
 RUNS = 5
 MIN_RIGHT = 4
