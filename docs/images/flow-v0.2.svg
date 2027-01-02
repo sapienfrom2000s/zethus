@@ -18,7 +18,7 @@
     <rect x="710" y="35" width="220" height="85" rx="12"/>
     <rect x="30" y="255" width="250" height="95" rx="12"/>
     <rect x="370" y="255" width="170" height="95" rx="12"/>
-    <rect x="710" y="255" width="220" height="95" rx="12"/>
+    <rect x="710" y="255" width="220" height="124" rx="12"/>
     <rect x="160" y="475" width="290" height="95" rx="12" stroke="#2c7a44"/>
     <rect x="475" y="475" width="290" height="95" rx="12" stroke="#b3382c"/>
   </g>
@@ -34,9 +34,10 @@
     <text x="155" y="333">recent logs (Loki)</text>
     <text x="455" y="308" font-weight="bold">Ask the LLM</text>
     <text x="820" y="277" font-weight="bold">Run the tool</text>
-    <text x="820" y="299">get_service_context,</text>
-    <text x="820" y="320">query_logs or</text>
-    <text x="820" y="341">Kubernetes tools (MCP)</text>
+    <text x="820" y="300">get_service_context,</text>
+    <text x="820" y="322">query_logs (Loki),</text>
+    <text x="820" y="344">files, commits (GitHub),</text>
+    <text x="820" y="366">Kubernetes tools (MCP)</text>
     <text x="305" y="505" font-weight="bold">Job done</text>
     <text x="305" y="529">answer is saved and printed</text>
     <text x="305" y="553">in the server log</text>
