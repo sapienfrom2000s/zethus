@@ -27,7 +27,7 @@
   <g text-anchor="middle">
     <text x="115" y="83" font-weight="bold">Alertmanager</text>
     <text x="455" y="83" font-weight="bold">Server</text>
-    <text x="820" y="73" font-weight="bold">SQLite</text>
+    <text x="820" y="73" font-weight="bold">DB</text>
     <text x="820" y="97">jobs and messages</text>
     <text x="155" y="285" font-weight="bold">Collect the first data</text>
     <text x="155" y="309">notes of the service (files)</text>
