@@ -9,7 +9,7 @@
 
   <!-- the agent loop -->
   <rect x="345" y="212" width="610" height="183" rx="12" fill="#f3f7fd" stroke="#4a78b8" stroke-width="2" stroke-dasharray="8 6"/>
-  <text x="365" y="238" fill="#2f5b98">Agent loop: at most 5 LLM calls. Every message is saved in SQLite.</text>
+  <text x="365" y="238" fill="#2f5b98">Agent loop: at most 10 LLM calls. Every message is saved in SQLite.</text>
 
   <!-- boxes -->
   <g fill="#ffffff" stroke="#1f2328" stroke-width="2">
@@ -41,7 +41,7 @@
     <text x="305" y="529">answer is saved and printed</text>
     <text x="305" y="553">in the server log</text>
     <text x="620" y="505" font-weight="bold">Job failed</text>
-    <text x="620" y="529">no valid answer in 5 LLM calls,</text>
+    <text x="620" y="529">no valid answer in 10 LLM calls,</text>
     <text x="620" y="553">or 2 LLM calls failed</text>
   </g>
 

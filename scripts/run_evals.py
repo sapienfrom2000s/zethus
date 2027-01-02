@@ -1,7 +1,7 @@
 """Give Zethus the saved alerts in evals/ again, and check if it finds the real cause.
 
 The LLM is real. The tool results come from the case file, not from the cluster.
-With no-git-history, the LLM cannot see the commits, and one run can have 12 LLM calls, not 5.
+With no-git-history, the LLM cannot see the commits, and one run can have 12 LLM calls.
 """
 
 import asyncio

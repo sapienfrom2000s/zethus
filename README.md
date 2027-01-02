@@ -8,6 +8,17 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
 
 ![Flow of one job in v0.2](docs/images/flow-v0.2.svg)
 
+## Tools
+
+The LLM can call these tools to find the cause. They only read data.
+
+| Where | What it can read |
+|---|---|
+| GitHub | the code and the Kubernetes files of a service, its commits, and what each commit changed |
+| Kubernetes | pods, events and other resources of the cluster, through an MCP server (a server that gives tools to an LLM) |
+| Loki | the logs of a service |
+| Zethus database | the notes and the dependencies of a service |
+
 ## Screenshots
 
 The data in these screenshots is only an example.
@@ -26,8 +37,7 @@ One job, with the alert, the result and each step of the analysis:
   little context as possible and still get a good analysis.
 - **We do not know how often the answer is right.** There are no evals yet, and
   the confidence number comes from the LLM itself.
-- **It sees only notes and logs.** It does not read metrics, deploys or code
-  changes.
+- **It does not read metrics.**
 - **Only Loki is supported for logs.** We need to add more integrations in the
   future.
 - **Only OpenCode is supported for the LLM.** We need to support more providers in

@@ -65,7 +65,7 @@ evals.
 So the LLM can read the notes, logs and source files of everything in the
 `services` table, also `postgres` and `redis`, not only the service in the alert.
 This includes normal log lines. If the logs or the files have customer data or a secret, the LLM
-provider gets it. The code stops the run after 5 LLM calls.
+provider gets it. The code stops the run after 10 LLM calls.
 
 ## Fake instructions in the data (prompt injection)
 

@@ -21,7 +21,7 @@ WRONG_ANSWER = (
     " confidence must be a whole number from 1 to 100, and nothing else is allowed"
 )
 
-MAX_TURNS = 5  # LLM calls in one run, failed calls included
+MAX_TURNS = 10  # LLM calls in one run, failed calls included
 MAX_FAILURES = 2  # failed calls in one run
 LLM_ERRORS = (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, RuntimeError)
 REPLY_FIELDS = {"hypothesis", "evidence", "confidence", "next_step"}
