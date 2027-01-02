@@ -105,8 +105,9 @@ async def _run_source_tool(name: str, arguments: str, engine: AsyncEngine) -> ob
         values = _read_arguments(arguments, required=["service", "repo", "path"], optional=[])
         return await read_file(values["service"], values["repo"], values["path"], engine)
     if name == "list_commits":
-        values = _read_arguments(arguments, required=["service"], optional=[])
-        return await list_commits(values["service"], engine)
+        values = _read_arguments(arguments, required=["service"], optional=["before"])
+        before = _read_time(values["before"]) if "before" in values else None
+        return await list_commits(values["service"], before, engine)
     if name == "get_commit":
         values = _read_arguments(arguments, required=["service", "repo", "commit"], optional=[])
         return await get_commit(values["service"], values["repo"], values["commit"], engine)

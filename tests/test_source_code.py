@@ -30,8 +30,9 @@ class FakeGitHub(BaseHTTPRequestHandler):
             self.answer({"tree": [{"type": "tree", "path": "app/todo/api/app"}, *files]})
         elif path == "/commits":
             commit = {"committer": {"date": "2027-01-01T15:33:53Z"}, "message": "Change"}
-            folder = parse_qs(url.query)["path"][0]
-            self.answer([{"sha": folder, "commit": commit}])
+            query = parse_qs(url.query)
+            commit["message"] = query.get("until", ["newest"])[0]
+            self.answer([{"sha": SHA, "commit": commit}])
         elif path == f"/commits/{SHA}":
             files = []
             for name in (DEPLOY, SECRET):
@@ -106,6 +107,20 @@ def test_lists_the_commits_of_each_source(todo: AsyncEngine) -> None:
         ("infrastructure", "k8s/todo/flask"),
     ]
     assert commits[0]["time"] == "2027-01-01T15:33:53Z"
+
+
+def test_lists_older_commits(todo: AsyncEngine) -> None:
+    newest = run(todo, "list_commits", service="redis")
+    older = run(todo, "list_commits", service="redis", before="2027-01-01T09:00:00Z")
+
+    assert newest["commits"][0]["message"] == "newest"
+    assert older["commits"][0]["message"] == "2027-01-01T09:00:00+00:00"
+
+
+def test_wrong_time_is_an_error(todo: AsyncEngine) -> None:
+    result = run(todo, "list_commits", service="redis", before="yesterday")
+
+    assert result == {"error": "not a time like 2026-12-28T09:00:00Z: yesterday"}
 
 
 def test_commit_shows_only_the_files_of_the_service(todo: AsyncEngine) -> None:
