@@ -1,4 +1,7 @@
 {
   "what_it_does": "Holds all the to-dos.",
-  "notes": []
+  "notes": [],
+  "sources": [
+    { "kind": "infrastructure", "repo": "sapienfrom2000s/proxmox-local", "path": "k8s/todo/postgres" }
+  ]
 }

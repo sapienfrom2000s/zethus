@@ -1,4 +1,9 @@
 {
   "what_it_does": "The back end of Zethus.",
-  "notes": []
+  "notes": [],
+  "sources": [
+    { "kind": "code", "repo": "sapienfrom2000s/zethus", "path": "src" },
+    { "kind": "code", "repo": "sapienfrom2000s/zethus", "path": "migrations" },
+    { "kind": "infrastructure", "repo": "sapienfrom2000s/proxmox-local", "path": "k8s/zethus/backend.yaml" }
+  ]
 }

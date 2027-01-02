@@ -169,7 +169,15 @@ def test_sends_the_tools_and_returns_the_tool_calls(
     ]
     (request,) = server.requests
     sent = [tool["function"]["name"] for tool in request["body"]["tools"]]
-    assert sent == ["submit_analysis", "get_service_context", "query_logs"]
+    assert sent == [
+        "submit_analysis",
+        "get_service_context",
+        "query_logs",
+        "list_files",
+        "read_file",
+        "list_commits",
+        "get_commit",
+    ]
 
 
 def test_tool_results_go_back_to_the_llm_and_then_it_answers(
