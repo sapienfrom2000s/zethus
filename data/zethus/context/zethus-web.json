@@ -1,4 +1,8 @@
 {
   "what_it_does": "Shows the Zethus pages and passes /api/ requests to zethus-backend.",
-  "notes": []
+  "notes": [],
+  "sources": [
+    { "kind": "code", "repo": "sapienfrom2000s/zethus", "path": "web" },
+    { "kind": "infrastructure", "repo": "sapienfrom2000s/proxmox-local", "path": "k8s/zethus/web.yaml" }
+  ]
 }

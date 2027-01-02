@@ -5,6 +5,7 @@ import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
@@ -18,7 +19,7 @@ async def load_context(engine: AsyncEngine, data_dir: Path) -> None:
         ids = {}
         for node in nodes:
             context = json.loads((data_dir / "context" / f"{node['id']}.json").read_text())
-            service_id = await _save_service(conn, node, context["what_it_does"])
+            service_id = await _save_service(conn, node, context)
             await _save_notes(conn, service_id, json.dumps(context["notes"]))
             ids[node["id"]] = service_id
 
@@ -37,16 +38,24 @@ async def load_context(engine: AsyncEngine, data_dir: Path) -> None:
                 )
 
 
-async def _save_service(conn: AsyncConnection, node: dict[str, str], what_it_does: str) -> int:
-    result = await conn.execute(
-        text(
-            "INSERT INTO services (name, kind, what_it_does) VALUES (:name, :kind, :what_it_does)"
-            " ON CONFLICT (name) DO UPDATE"
-            " SET kind = excluded.kind, what_it_does = excluded.what_it_does"
-            " RETURNING id"
-        ),
-        {"name": node["id"], "kind": node["kind"], "what_it_does": what_it_does},
-    )
+async def _save_service(
+    conn: AsyncConnection, node: dict[str, str], context: dict[str, Any]
+) -> int:
+    """Add the service, or update it when it is already there. Return its id."""
+    query = """
+        INSERT INTO services (name, kind, what_it_does, sources)
+        VALUES (:name, :kind, :what_it_does, :sources)
+        ON CONFLICT (name) DO UPDATE
+        SET kind = :kind, what_it_does = :what_it_does, sources = :sources
+        RETURNING id
+    """
+    values = {
+        "name": node["id"],
+        "kind": node["kind"],
+        "what_it_does": context["what_it_does"],
+        "sources": json.dumps(context.get("sources", [])),
+    }
+    result = await conn.execute(text(query), values)
     return int(result.scalar_one())
 
 

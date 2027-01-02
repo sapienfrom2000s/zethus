@@ -4,7 +4,7 @@ Each system has its own namespace. Ask the Kubernetes tools only for the namespa
 Deploys:
 - All Kubernetes files are in the Git repository sapienfrom2000s/proxmox-local.
 - Argo CD applies each change in Git on its own, and undoes changes made by hand in the cluster.
-- You cannot read the Git repository.
+- You can read the code and the infrastructure files of each service, and their Git history.
 
 Logs:
 - The service name in the logs is the "app" label of the pod.

@@ -1,4 +1,8 @@
 {
   "what_it_does": "Shows the page of the to-do app and passes /todos requests to todo-api.",
-  "notes": []
+  "notes": [],
+  "sources": [
+    { "kind": "code", "repo": "sapienfrom2000s/proxmox-local", "path": "app/todo/web" },
+    { "kind": "infrastructure", "repo": "sapienfrom2000s/proxmox-local", "path": "k8s/todo/web" }
+  ]
 }

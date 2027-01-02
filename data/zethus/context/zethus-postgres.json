@@ -1,4 +1,7 @@
 {
   "what_it_does": "Holds all the data of Zethus: users, jobs, messages and service notes.",
-  "notes": []
+  "notes": [],
+  "sources": [
+    { "kind": "infrastructure", "repo": "sapienfrom2000s/proxmox-local", "path": "k8s/zethus/postgres.yaml" }
+  ]
 }

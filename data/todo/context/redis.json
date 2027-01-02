@@ -1,4 +1,7 @@
 {
   "what_it_does": "Holds a copy of the to-do list for todo-api. It keeps no data on disk.",
-  "notes": []
+  "notes": [],
+  "sources": [
+    { "kind": "infrastructure", "repo": "sapienfrom2000s/proxmox-local", "path": "k8s/todo/redis" }
+  ]
 }

@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from zethus.context import fetch_context
 from zethus.queries import LogQuery, query_logs
+from zethus.source_code import get_commit, list_commits, list_files, read_file
+from zethus.source_tools import SOURCE_TOOLS
 
 SERVICE = {"type": "string", "description": "Service name, for example web-bff"}
 TIME = {"type": "string", "description": "Time in UTC, for example 2026-12-28T09:00:00Z"}
@@ -75,6 +77,7 @@ TOOLS: list[dict[str, object]] = [
             },
         },
     },
+    *SOURCE_TOOLS,
 ]
 
 
@@ -88,10 +91,26 @@ async def run_tool(name: str, arguments: str, engine: AsyncEngine) -> str:
         elif name == "query_logs":
             result = await query_logs(_read_log_query(arguments), engine)
         else:
-            raise ValueError(f"unknown tool: {name}")
+            result = await _run_source_tool(name, arguments, engine)
     except ValueError as error:
         return json.dumps({"error": str(error)})
     return json.dumps(result)
+
+
+async def _run_source_tool(name: str, arguments: str, engine: AsyncEngine) -> object:
+    if name == "list_files":
+        values = _read_arguments(arguments, required=["service"], optional=[])
+        return await list_files(values["service"], engine)
+    if name == "read_file":
+        values = _read_arguments(arguments, required=["service", "repo", "path"], optional=[])
+        return await read_file(values["service"], values["repo"], values["path"], engine)
+    if name == "list_commits":
+        values = _read_arguments(arguments, required=["service"], optional=[])
+        return await list_commits(values["service"], engine)
+    if name == "get_commit":
+        values = _read_arguments(arguments, required=["service", "repo", "commit"], optional=[])
+        return await get_commit(values["service"], values["repo"], values["commit"], engine)
+    raise ValueError(f"unknown tool: {name}")
 
 
 def _read_arguments(arguments: str, required: list[str], optional: list[str]) -> dict[str, str]:

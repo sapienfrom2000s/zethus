@@ -32,6 +32,9 @@ One job, with the alert, the result and each step of the analysis:
   future.
 - **Only OpenCode is supported for the LLM.** We need to support more providers in
   the future.
+- **Only public GitHub repos are supported for source code.** Zethus does not sign
+  in to GitHub, so it cannot read private repos. GitHub also allows only about 60
+  calls in an hour without sign-in.
 - **Private data can go to the LLM provider.** Log lines are sent as they are.
   Nothing removes passwords or customer data.
 - **Service notes are written by hand.** If the notes are old, the analysis can
