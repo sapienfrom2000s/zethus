@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "30 3 * * *" # 9:00 in India
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Write no-git-history to hide the commits from the LLM
+        default: ""
 
 permissions:
   contents: read
@@ -18,8 +22,9 @@ jobs:
           python-version: "3.11"
       - uses: extractions/setup-just@v4
       - run: just setup
-      - run: just eval
+      - run: just eval "$MODE"
         env:
+          MODE: ${{ inputs.mode }}
           LLM_BASE_URL: https://opencode.ai/zen/go/v1
           LLM_MODEL: gpt-6-luna
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
