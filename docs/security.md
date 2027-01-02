@@ -19,10 +19,15 @@ One small tool per source, each with its own narrow token:
 | `get_dependencies`, `get_system_context`, `find_incidents`, `recent_changes` | local files / SQLite | none |
 | `query_metrics` | Prometheus (HTTP) | read-only |
 | `query_logs` | Loki (HTTP) | read-only |
+| `list_files`, `read_file`, `list_commits`, `get_commit` | public GitHub repos (HTTP) | none |
+| the Kubernetes tools | the Kubernetes MCP server (HTTP) | none |
 
-No kubectl, no cluster credentials. Every new capability means one new tool,
-added by a reviewed code change — never a config flag that widens an
-existing tool.
+Zethus has no cluster credentials. Only the Kubernetes MCP server has them, and
+they can only read, but not Secrets
+([decision 0012](decisions/0012-kubernetes-mcp-server.md)).
+
+Every new capability means one new tool, added by a reviewed code change — never
+a config flag that widens an existing tool.
 
 Test to ask at each permission level: **"if the LLM went completely rogue
 right now, what's the worst it could do?"** At level 2: one wrong reply
@@ -37,6 +42,11 @@ tools:
 |---|---|---|
 | `get_service_context` | the service name | notes and dependencies of that service |
 | `query_logs` | the service name, the time window, and a text to search for | log lines, at most 50 |
+| `list_files` | the service name | the names of the code and infrastructure files of that service |
+| `read_file` | the service name, the repo and the file | the text of that file, at most 20,000 characters |
+| `list_commits` | the service name | the newest 10 commits for each source of that service |
+| `get_commit` | the service name, the repo and the commit | what the commit changed in the files of that service |
+| the Kubernetes tools | depends on the tool | the state of the cluster, but no Secrets |
 | `submit_analysis` | the final answer | nothing if the shape is right, and the run ends |
 
 The LLM cannot write the log query. The code builds it and puts the search text
@@ -45,10 +55,17 @@ window, and checks that the service name is in the `services` table before it ru
 anything. An unknown service, an unknown tool or any extra field returns an
 error to the LLM.
 
-So the LLM can read the notes and logs of everything in the `services` table, also
-`postgres` and `redis`, not only the service in the alert. This includes
-normal log lines. If they have customer data or a secret, the LLM provider gets
-it. The code stops the run after 5 LLM calls.
+The LLM can read only the repos and folders in the `sources` list of a service.
+These lists are in `data/`, so a change to them goes through a review. The code
+checks the repo and the path in every call, and leaves out the other files of a
+commit. This check is the only limit: the repos are public, so there is no token
+that limits it. Do not add a folder that has a secret, or the answers of the
+evals.
+
+So the LLM can read the notes, logs and source files of everything in the
+`services` table, also `postgres` and `redis`, not only the service in the alert.
+This includes normal log lines. If the logs or the files have customer data or a secret, the LLM
+provider gets it. The code stops the run after 5 LLM calls.
 
 ## Fake instructions in the data (prompt injection)
 
