@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import datetime
 from typing import TypedDict
 from urllib.parse import quote
 
@@ -41,10 +42,14 @@ async def read_file(service: str, repo: str, path: str, engine: AsyncEngine) -> 
     return {"repo": repo, "path": path, **_shorten(response.text)}
 
 
-async def list_commits(service: str, engine: AsyncEngine) -> dict[str, object]:
+async def list_commits(
+    service: str, before: datetime | None, engine: AsyncEngine
+) -> dict[str, object]:
     commits = []
     for source in await _fetch_sources(service, engine):
         params = {"path": source["path"], "per_page": str(MAX_COMMITS)}
+        if before:
+            params["until"] = before.isoformat()
         response = await _ask_github(f"/repos/{source['repo']}/commits", params)
         for item in response.json():
             commits.append(

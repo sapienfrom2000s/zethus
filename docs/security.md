@@ -44,7 +44,7 @@ tools:
 | `query_logs` | the service name, the time window, and a text to search for | log lines, at most 50 |
 | `list_files` | the service name | the names of the code and infrastructure files of that service |
 | `read_file` | the service name, the repo and the file | the text of that file, at most 20,000 characters |
-| `list_commits` | the service name | the newest 10 commits for each source of that service |
+| `list_commits` | the service name and a time | the last 10 commits before that time, for each source of that service |
 | `get_commit` | the service name, the repo and the commit | what the commit changed in the files of that service |
 | the Kubernetes tools | depends on the tool | the state of the cluster, but no Secrets |
 | `submit_analysis` | the final answer | nothing if the shape is right, and the run ends |
