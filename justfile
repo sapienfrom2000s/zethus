@@ -41,8 +41,9 @@ typecheck:
     uv run python -m mypy
 
 # Needs the LLM_ settings. Each run costs LLM calls.
-eval:
-    uv run python scripts/run_evals.py
+# To hide the commits from the LLM: just eval no-git-history
+eval mode="":
+    uv run python scripts/run_evals.py {{mode}}
 
 # Starts local Loki, then keeps adding sample log lines. Runs until Ctrl+C.
 stream-logs:
