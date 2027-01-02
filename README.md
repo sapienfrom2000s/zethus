@@ -10,13 +10,14 @@ Design: [docs/design.md](docs/design.md) — architecture, security, MVP scope, 
 
 ## Screenshots
 
-The data in these screenshots is only an example.
+The data comes from our own cluster and our evals.
 
 All jobs:
 
 ![Page with the list of all jobs](docs/images/jobs-page.png)
 
-One job, with the alert, the result and each step of the analysis:
+One job, with the alert, the result and the first steps of the analysis. A network
+rule blocked `todo-api` from reaching Postgres:
 
 ![Page of one job](docs/images/job-page.png)
 
