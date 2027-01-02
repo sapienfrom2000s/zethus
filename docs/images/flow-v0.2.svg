@@ -9,7 +9,7 @@
 
   <!-- the agent loop -->
   <rect x="345" y="212" width="610" height="183" rx="12" fill="#f3f7fd" stroke="#4a78b8" stroke-width="2" stroke-dasharray="8 6"/>
-  <text x="365" y="238" fill="#2f5b98">Agent loop: at most 10 LLM calls. Every message is saved in SQLite.</text>
+  <text x="365" y="238" fill="#2f5b98">Agent loop: at most 10 LLM calls. Every message is saved in DB.</text>
 
   <!-- boxes -->
   <g fill="#ffffff" stroke="#1f2328" stroke-width="2">
