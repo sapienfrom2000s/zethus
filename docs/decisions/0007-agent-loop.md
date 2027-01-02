@@ -15,7 +15,7 @@ A turn is one call to the LLM.
 
 ## Choice
 
-Approach 3, with a limit of 5 turns.
+Approach 3, with a limit of 10 turns. It was 5 at first.
 
 ## Why
 

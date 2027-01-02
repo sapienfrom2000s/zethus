@@ -36,7 +36,7 @@ data shows known noise, the output says so and stops).
    parallel, with capped output.
 5. **The agent loop** — the first LLM call gets everything above. The LLM can
    then ask for the notes or the logs of another service. It ends with the
-   fixed JSON: hypothesis, evidence, confidence, next_step. At most 5 LLM
+   fixed JSON: hypothesis, evidence, confidence, next_step. At most 10 LLM
    calls per job (decision 0007).
 6. **Reply in the server log.**
 7. **Database tables** — two tables in one SQLite file:
@@ -66,5 +66,5 @@ data shows known noise, the output says so and stops).
 - [0006-reply-to-server-log.md](decisions/0006-reply-to-server-log.md):
   the reply goes to the server log, not to Slack, for now.
 - [0007-agent-loop.md](decisions/0007-agent-loop.md):
-  the LLM can ask for more data, for at most 5 turns.
+  the LLM can ask for more data, for at most 10 turns.
 - [0009-react.md](decisions/0009-react.md): the front end uses React.

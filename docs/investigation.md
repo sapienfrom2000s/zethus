@@ -33,7 +33,7 @@ One LLM call is one turn. The code stops the loop in these cases:
 | Case | `stop_reason` | Job status |
 |---|---|---|
 | The LLM gave a valid final answer | `answered` | done |
-| No valid answer in 5 turns | `turn_limit` | failed |
+| No valid answer in 10 turns | `turn_limit` | failed |
 | Two LLM calls failed | `error` | failed |
 
 On the last turn the LLM cannot ask for more data. It can only give the final

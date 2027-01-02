@@ -17,7 +17,7 @@ decides.
   changes and dependencies, gathered in parallel.
 - Output schema: the LLM's JSON must match the fixed schema (hypothesis,
   evidence, confidence, next_step). Invalid output → the error goes back to
-  the LLM → no valid answer in 5 turns → the job fails. Never free-form text.
+  the LLM → no valid answer in 10 turns → the job fails. Never free-form text.
 
 ## Evals
 

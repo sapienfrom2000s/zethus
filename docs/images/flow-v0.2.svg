@@ -9,7 +9,7 @@
 
   <!-- the agent loop -->
   <rect x="345" y="212" width="610" height="183" rx="12" fill="#f3f7fd" stroke="#4a78b8" stroke-width="2" stroke-dasharray="8 6"/>
-  <text x="365" y="238" fill="#2f5b98">Agent loop: at most 5 LLM calls. Every message is saved in SQLite.</text>
+  <text x="365" y="238" fill="#2f5b98">Agent loop: at most 10 LLM calls. Every message is saved in DB.</text>
 
   <!-- boxes -->
   <g fill="#ffffff" stroke="#1f2328" stroke-width="2">
@@ -18,7 +18,7 @@
     <rect x="710" y="35" width="220" height="85" rx="12"/>
     <rect x="30" y="255" width="250" height="95" rx="12"/>
     <rect x="370" y="255" width="170" height="95" rx="12"/>
-    <rect x="710" y="255" width="220" height="95" rx="12"/>
+    <rect x="710" y="255" width="220" height="124" rx="12"/>
     <rect x="160" y="475" width="290" height="95" rx="12" stroke="#2c7a44"/>
     <rect x="475" y="475" width="290" height="95" rx="12" stroke="#b3382c"/>
   </g>
@@ -27,21 +27,22 @@
   <g text-anchor="middle">
     <text x="115" y="83" font-weight="bold">Alertmanager</text>
     <text x="455" y="83" font-weight="bold">Server</text>
-    <text x="820" y="73" font-weight="bold">SQLite</text>
+    <text x="820" y="73" font-weight="bold">DB</text>
     <text x="820" y="97">jobs and messages</text>
     <text x="155" y="285" font-weight="bold">Collect the first data</text>
     <text x="155" y="309">notes of the service (files)</text>
     <text x="155" y="333">recent logs (Loki)</text>
     <text x="455" y="308" font-weight="bold">Ask the LLM</text>
     <text x="820" y="277" font-weight="bold">Run the tool</text>
-    <text x="820" y="299">get_service_context,</text>
-    <text x="820" y="320">query_logs or</text>
-    <text x="820" y="341">Kubernetes tools (MCP)</text>
+    <text x="820" y="300">get_service_context,</text>
+    <text x="820" y="322">query_logs (Loki),</text>
+    <text x="820" y="344">files, commits (GitHub),</text>
+    <text x="820" y="366">Kubernetes tools (MCP)</text>
     <text x="305" y="505" font-weight="bold">Job done</text>
     <text x="305" y="529">answer is saved and printed</text>
     <text x="305" y="553">in the server log</text>
     <text x="620" y="505" font-weight="bold">Job failed</text>
-    <text x="620" y="529">no valid answer in 5 LLM calls,</text>
+    <text x="620" y="529">no valid answer in 10 LLM calls,</text>
     <text x="620" y="553">or 2 LLM calls failed</text>
   </g>
 

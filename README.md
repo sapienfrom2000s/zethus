@@ -26,8 +26,7 @@ One job, with the alert, the result and each step of the analysis:
   little context as possible and still get a good analysis.
 - **We do not know how often the answer is right.** There are no evals yet, and
   the confidence number comes from the LLM itself.
-- **It sees only notes and logs.** It does not read metrics, deploys or code
-  changes.
+- **It does not read metrics.**
 - **Only Loki is supported for logs.** We need to add more integrations in the
   future.
 - **Only OpenCode is supported for the LLM.** We need to support more providers in
