@@ -42,8 +42,10 @@
 }
 
 .fields {
+  max-height: 400px;
   margin: 0;
   padding: 16px;
+  overflow: auto;
   overflow-wrap: anywhere;
 }
 
